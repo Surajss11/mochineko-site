@@ -1062,8 +1062,9 @@
     //   CHAIN_ID_HEX: "0x38", RPC_URL: "https://bsc-dataseed.bnbchain.org", EXPLORER_URL: "https://bscscan.com"
     //
     // CONTRACT_ADDRESS: "" = Preview Mode (demo mints only). Paste the deployed TrustMintNFT address to go live.
-    // WALLETCONNECT_PROJECT_ID: "" = WalletConnect row hidden. See LAUNCH_PLAN.md section 8 to enable
-    //   Binance Web3 / 400+ wallets via WalletConnect (needs the official AppKit bundle added).
+    // WALLETCONNECT_PROJECT_ID: "" = WalletConnect row hidden. See LAUNCH_PLAN.md section 8.
+    //   Enabled: self-hosted official WalletConnect v2 bundle in ./walletconnect.js
+    //   (Binance Web3 / 400+ wallets, 1-tap from Chrome/Safari on mobile).
     // =========================================================================
     const CONFIG = {
       CONTRACT_ADDRESS: "", // Leave empty for local Preview/Demo mode
@@ -1071,7 +1072,7 @@
       CHAIN_NAME: "BNB Smart Chain Testnet",
       RPC_URL: "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
       EXPLORER_URL: "https://testnet.bscscan.com",
-      WALLETCONNECT_PROJECT_ID: "",
+      WALLETCONNECT_PROJECT_ID: "587881bc7bef4c76c3f2fd0e03131e12", // Reown project (allowlisted for mochineko.online)
       TREASURY_PREVIEW: "0xEc7cf0ea9377C3f899b276Ff318F518f29847704",
       BNB_USD_REF: 450.60, // Approximate reference only
       // Launch prices (preview defaults). Once deployed, the site reads freeFee() / paidPrice()
@@ -1467,8 +1468,31 @@
       ];
     }
 
+    function walletConnectReady() {
+      return !!(CONFIG.WALLETCONNECT_PROJECT_ID && window.MochiWalletConnect && typeof window.MochiWalletConnect.open === "function");
+    }
+
+    function openWalletConnect() {
+      if (!walletConnectReady()) return;
+      closeWalletModal();
+      try {
+        const p = window.MochiWalletConnect.open();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch (e) {}
+    }
+
     function appendBinanceRow(list) {
       const note = $("walletModalNote");
+      if (walletConnectReady()) {
+        list.appendChild(makeRow({
+          name: "Binance Web3 Wallet",
+          letter: "B",
+          color: "#f0b90b",
+          hint: "1-tap via WalletConnect (QR / wallet list)",
+          onClick: () => openWalletConnect()
+        }));
+        return;
+      }
       list.appendChild(makeRow({
         name: "Binance Web3 Wallet",
         letter: "B",
@@ -1529,11 +1553,12 @@
         }
       }
 
-      if (CONFIG.WALLETCONNECT_PROJECT_ID && window.MochiWalletConnect) {
+      if (walletConnectReady()) {
+        // On mobile the Binance row above already opens WalletConnect; add the generic row for other wallets.
         list.appendChild(makeRow({
-          name: "Binance / All Wallets (WalletConnect)", letter: "W", color: "#3b99fc",
-          hint: "Scan or open 400+ wallets",
-          onClick: () => { closeWalletModal(); window.MochiWalletConnect.open(); }
+          name: isMobileUA() ? "All Wallets (WalletConnect)" : "Binance / All Wallets (WalletConnect)", letter: "W", color: "#3b99fc",
+          hint: isMobileUA() ? "Open 400+ wallets in 1 tap" : "Scan QR with Binance / 400+ wallets",
+          onClick: () => openWalletConnect()
         }));
       }
       $("walletModal").hidden = false;
@@ -1766,7 +1791,46 @@
       $("acctMenu").hidden = true;
       connectWallet(true);
     });
-    $("acctDisconnect").addEventListener("click", () => resetConnection());
+    $("acctDisconnect").addEventListener("click", () => {
+      const wasWC = !!(activeProvider && activeProvider === wcProvider);
+      resetConnection();
+      if (wasWC && window.MochiWalletConnect) { try { window.MochiWalletConnect.disconnect(); } catch (e) {} }
+    });
+
+    // =========================================================================
+    // WalletConnect (self-hosted ./walletconnect.js) -> site connection state
+    // =========================================================================
+    let wcProvider = null;
+    window.addEventListener("mochi-wc:connected", async (ev) => {
+      const d = (ev && ev.detail) || {};
+      const p = d.provider;
+      if (!p || typeof p.request !== "function") return;
+      try {
+        const accounts = await p.request({ method: "eth_accounts" });
+        const addr = (accounts && accounts[0]) || d.address;
+        if (!addr) return;
+        // A restored session must not override a wallet the user already connected.
+        if (d.restored && account && activeProvider !== p) return;
+        wcProvider = p;
+        detachListeners();
+        activeProvider = p;
+        activeWalletName = "WalletConnect";
+        account = addr;
+        attachListeners(p);
+        updateConnectUI();
+        closeWalletModal();
+        if (CONFIG.CONTRACT_ADDRESS) {
+          try { await ensureNetwork(); } catch (e) {}
+          await checkNetworkNotice();
+          await refreshChainState();
+        }
+        resolveWaiters(true);
+      } catch (e) {}
+    });
+    window.addEventListener("mochi-wc:disconnected", () => {
+      if (activeProvider && activeProvider === wcProvider) resetConnection();
+      wcProvider = null;
+    });
     $("walletModalClose").addEventListener("click", () => { closeWalletModal(); resolveWaiters(false); });
     $("walletModal").addEventListener("click", (ev) => {
       if (ev.target === $("walletModal")) { closeWalletModal(); resolveWaiters(false); }
@@ -1839,5 +1903,7 @@
     // Exposed for testing
     window.__mochi = { friendlyTxError, detectWallets, resetConnection, getState: () => ({ account, activeWalletName }) };
   </script>
+  <!-- Official WalletConnect v2 (Reown) — self-hosted bundle, deferred so it never blocks rendering -->
+  <script src="./walletconnect.js" defer></script>
 </body>
 </html>
