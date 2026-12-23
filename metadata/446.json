@@ -1,0 +1,42 @@
+{
+  "name": "Mochi Neko #446 - Matcha Ronin",
+  "description": "Matcha Ronin is one of 666 Mochi Neko collectibles on BNB Smart Chain. Each Mochi Neko NFT is minted with instant $MOCHI tokens delivered to the minter's wallet in the same transaction. Collectible artwork only; no financial return is promised.",
+  "image": "https://mochineko.online/art/mochi-02-matcha.jpg",
+  "external_url": "https://mochineko.online",
+  "attributes": [
+    {
+      "trait_type": "Series",
+      "value": "Mochi Neko Genesis"
+    },
+    {
+      "trait_type": "Edition",
+      "value": 446,
+      "display_type": "number",
+      "max_value": 666
+    },
+    {
+      "trait_type": "Style",
+      "value": "Matcha Ronin"
+    },
+    {
+      "trait_type": "Variant",
+      "value": "Ronin"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Matcha"
+    },
+    {
+      "trait_type": "Art Rarity",
+      "value": "Common"
+    },
+    {
+      "trait_type": "Supply",
+      "value": "666"
+    },
+    {
+      "trait_type": "Token Bonus",
+      "value": "Instant $MOCHI on mint"
+    }
+  ]
+}

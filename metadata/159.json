@@ -1,0 +1,42 @@
+{
+  "name": "Mochi Neko #159 - Cyber Neon",
+  "description": "Cyber Neon is one of 666 Mochi Neko collectibles on BNB Smart Chain. Each Mochi Neko NFT is minted with instant $MOCHI tokens delivered to the minter's wallet in the same transaction. Collectible artwork only; no financial return is promised.",
+  "image": "https://mochineko.online/art/mochi-03-cyber.jpg",
+  "external_url": "https://mochineko.online",
+  "attributes": [
+    {
+      "trait_type": "Series",
+      "value": "Mochi Neko Genesis"
+    },
+    {
+      "trait_type": "Edition",
+      "value": 159,
+      "display_type": "number",
+      "max_value": 666
+    },
+    {
+      "trait_type": "Style",
+      "value": "Cyber Neon"
+    },
+    {
+      "trait_type": "Variant",
+      "value": "Cyber"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Neon"
+    },
+    {
+      "trait_type": "Art Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Supply",
+      "value": "666"
+    },
+    {
+      "trait_type": "Token Bonus",
+      "value": "Instant $MOCHI on mint"
+    }
+  ]
+}

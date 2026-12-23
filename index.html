@@ -703,6 +703,16 @@
       .mint-card .qty-val .n { font-size: 17px; }
       .mint-card .qty-val .sub { font-size: 10px; }
       .mint-card .btn { padding: 12px 6px; font-size: 13px; border-radius: 10px; }
+      /* Fit "Free Mint · 0.0005 BNB" / "Paid Mint · 0.002 BNB" fully inside the side-by-side buttons on narrow phones */
+      .mint-card .mint-action {
+        padding: 12px 2px;
+        font-size: clamp(10px, 3.2vw, 12.5px);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: clip;
+        min-width: 0;
+      }
       .mint-card .status-msg { font-size: 11px; padding: 8px; }
       .plan-card { padding: 14px; margin-bottom: 20px; }
       .plan-card h2 { font-size: 17px; }
@@ -870,7 +880,7 @@
         <li><span class="lbl">Mint Price</span><span class="val">Free Mint <span id="planFreeFee">0.0005 BNB</span> · Paid Mint <span id="planPaidPrice">0.002 BNB</span> each.</span></li>
         <li><span class="lbl">When Token Lists</span><span class="val">Right after all 666/666 NFTs are minted, the owner will add liquidity and list $MOCHI on PancakeSwap V2. This is done manually by the owner, not locked by the contract.</span></li>
         <li><span class="lbl">Planned Liquidity</span><span class="val">$500–$1,000 in BNB + 38,400,000 $MOCHI (38.4%) on PancakeSwap V2.</span></li>
-        <li><span class="lbl">Where Mint Money Goes</span><span class="val">100% of Free and Paid mint BNB goes directly to the public owner wallet <span id="planTreasury" class="mono">0x5C16...11BA1</span>.</span></li>
+        <li><span class="lbl">Where Mint Money Goes</span><span class="val">100% of Free and Paid mint BNB goes directly to the public owner wallet <span id="planTreasury" class="mono">0xEc7c...7704</span>.</span></li>
         <li><span class="lbl">Price Changes</span><span class="val">The owner can change mint prices with the public on-chain <code>setPrices()</code> function. Every change is logged on BscScan, and this page shows the current price.</span></li>
       </ul>
     </div>
@@ -1000,7 +1010,7 @@
           <li><span>Network</span><strong id="cfgNetwork">BNB Smart Chain Testnet (Preview)</strong></li>
           <li><span>NFT Contract</span><span id="cfgNft" class="mono">Not deployed yet (Preview Mode)</span></li>
           <li><span>$MOCHI Token</span><span id="cfgToken" class="mono">Deployed automatically with NFT contract</span></li>
-          <li><span>Public Treasury</span><span id="cfgTreasury" class="mono">0x5C16a7984Ad6Ba6EeE23d25d223AfcD4D8D11BA1</span></li>
+          <li><span>Public Treasury</span><span id="cfgTreasury" class="mono">0xEc7cf0ea9377C3f899b276Ff318F518f29847704</span></li>
           <li><span>Price-Control Owner</span><span id="cfgOwner" class="mono">Set at deploy (defaults to Treasury)</span></li>
           <li><span>Current Free / Paid Price</span><strong id="cfgPrices">0.0005 BNB / 0.002 BNB</strong></li>
         </ul>
@@ -1062,7 +1072,7 @@
       RPC_URL: "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
       EXPLORER_URL: "https://testnet.bscscan.com",
       WALLETCONNECT_PROJECT_ID: "",
-      TREASURY_PREVIEW: "0x5C16a7984Ad6Ba6EeE23d25d223AfcD4D8D11BA1",
+      TREASURY_PREVIEW: "0xEc7cf0ea9377C3f899b276Ff318F518f29847704",
       BNB_USD_REF: 450.60, // Approximate reference only
       // Launch prices (preview defaults). Once deployed, the site reads freeFee() / paidPrice()
       // live from the contract, so owner setPrices() changes show up automatically.

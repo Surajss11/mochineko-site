@@ -1,0 +1,42 @@
+{
+  "name": "Mochi Neko #646 - Astral Cobalt",
+  "description": "Astral Cobalt is one of 666 Mochi Neko collectibles on BNB Smart Chain. Each Mochi Neko NFT is minted with instant $MOCHI tokens delivered to the minter's wallet in the same transaction. Collectible artwork only; no financial return is promised.",
+  "image": "https://mochineko.online/art/mochi-04-cobalt.jpg",
+  "external_url": "https://mochineko.online",
+  "attributes": [
+    {
+      "trait_type": "Series",
+      "value": "Mochi Neko Genesis"
+    },
+    {
+      "trait_type": "Edition",
+      "value": 646,
+      "display_type": "number",
+      "max_value": 666
+    },
+    {
+      "trait_type": "Style",
+      "value": "Astral Cobalt"
+    },
+    {
+      "trait_type": "Variant",
+      "value": "Astral"
+    },
+    {
+      "trait_type": "Element",
+      "value": "Cobalt"
+    },
+    {
+      "trait_type": "Art Rarity",
+      "value": "Rare"
+    },
+    {
+      "trait_type": "Supply",
+      "value": "666"
+    },
+    {
+      "trait_type": "Token Bonus",
+      "value": "Instant $MOCHI on mint"
+    }
+  ]
+}
