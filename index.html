@@ -775,7 +775,7 @@
         <span>Mochi Neko</span>
       </div>
       <div class="nav-right">
-        <span id="modePill" class="pill preview">Preview Mode</span>
+        <span id="modePill" class="pill live">BSC Mainnet</span>
         <div class="connect-wrap">
           <button id="connectBtn" class="btn btn-connect" type="button">Connect Wallet</button>
           <div id="acctMenu" class="acct-menu" hidden>
@@ -1012,7 +1012,7 @@
     <!-- Verifiable On-Chain Facts -->
     <section>
       <h2 class="sec-title">On-Chain Facts &amp; Transparency</h2>
-      <p class="sec-sub">Everything below can be checked directly on BscScan once deployed.</p>
+      <p class="sec-sub">Everything below can be checked directly on BscScan.</p>
       <div class="facts">
         <div class="fact">
           <h4>No Pause, No Drain, One Owner Power Only</h4>
@@ -1034,9 +1034,9 @@
 
       <div class="card" style="margin-top:12px;">
         <ul class="meta-list" style="margin-bottom:0;">
-          <li><span>Network</span><strong id="cfgNetwork">BNB Smart Chain Testnet (Preview)</strong></li>
-          <li><span>NFT Contract</span><span id="cfgNft" class="mono">Not deployed yet (Preview Mode)</span></li>
-          <li><span>$MOCHI Token</span><span id="cfgToken" class="mono">Deployed automatically with NFT contract</span></li>
+          <li><span>Network</span><strong id="cfgNetwork">BNB Smart Chain Mainnet (Chain ID 56)</strong></li>
+          <li><span>NFT Contract</span><span id="cfgNft" class="mono"><a href="https://bscscan.com/address/0x2Cc3714Ff6a0C658e1C275a15843F662cbCf0595" target="_blank" rel="noopener noreferrer">0x2Cc3714Ff6a0C658e1C275a15843F662cbCf0595</a></span></li>
+          <li><span>$MOCHI Token</span><span id="cfgToken" class="mono"><a href="https://bscscan.com/token/0x950761080035c124C80c277f88497DD35fa9733b" target="_blank" rel="noopener noreferrer">0x950761080035c124C80c277f88497DD35fa9733b</a></span></li>
           <li><span>Public Treasury</span><span id="cfgTreasury" class="mono">0xEc7cf0ea9377C3f899b276Ff318F518f29847704</span></li>
           <li><span>Price-Control Owner</span><span id="cfgOwner" class="mono">Set at deploy (defaults to Treasury)</span></li>
           <li><span>Current Free / Paid Price</span><strong id="cfgPrices">0.0005 BNB / 0.002 BNB</strong></li>
@@ -1081,24 +1081,20 @@
 
   <script>
     // =========================================================================
-    // CONFIGURATION — Update CONTRACT_ADDRESS & network after Testnet/Mainnet deploy
-    //
-    // BNB TESTNET (default now):
-    //   CHAIN_ID_HEX: "0x61", RPC_URL: "https://data-seed-prebsc-1-s1.bnbchain.org:8545", EXPLORER_URL: "https://testnet.bscscan.com"
-    // BNB MAINNET (swap these 3 lines + CHAIN_NAME "BNB Smart Chain"):
-    //   CHAIN_ID_HEX: "0x38", RPC_URL: "https://bsc-dataseed.bnbchain.org", EXPLORER_URL: "https://bscscan.com"
-    //
-    // CONTRACT_ADDRESS: "" = Preview Mode (demo mints only). Paste the deployed TrustMintNFT address to go live.
+    // CONFIGURATION — LIVE on BNB Smart Chain Mainnet (chain 56)
+    // TrustMintNFT deployed on BSC Mainnet (deploy tx 0x3b22bb141d8d46fc8c18deb505b4a4f1b302e570f559010a1f4a4a1d92e2e420).
+    // CONTRACT_ADDRESS: "" = Preview Mode (demo mints only).
     // WALLETCONNECT_PROJECT_ID: "" = WalletConnect row hidden. See LAUNCH_PLAN.md section 8.
     //   Enabled: self-hosted official WalletConnect v2 bundle in ./walletconnect.js
     //   (Binance Web3 / 400+ wallets, 1-tap from Chrome/Safari on mobile).
     // =========================================================================
     const CONFIG = {
-      CONTRACT_ADDRESS: "", // Leave empty for local Preview/Demo mode
-      CHAIN_ID_HEX: "0x61", // "0x61" = BSC Testnet (97), "0x38" = BSC Mainnet (56)
-      CHAIN_NAME: "BNB Smart Chain Testnet",
-      RPC_URL: "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
-      EXPLORER_URL: "https://testnet.bscscan.com",
+      CONTRACT_ADDRESS: "0x2Cc3714Ff6a0C658e1C275a15843F662cbCf0595", // TrustMintNFT on BSC Mainnet
+      TOKEN_ADDRESS: "0x950761080035c124C80c277f88497DD35fa9733b", // $MOCHI (AutoToken), created automatically by the TrustMintNFT constructor
+      CHAIN_ID_HEX: "0x38", // "0x38" = BSC Mainnet (56)
+      CHAIN_NAME: "BNB Smart Chain",
+      RPC_URL: "https://bsc-dataseed.binance.org/",
+      EXPLORER_URL: "https://bscscan.com",
       WALLETCONNECT_PROJECT_ID: "587881bc7bef4c76c3f2fd0e03131e12", // Reown project (allowlisted for mochineko.online)
       TREASURY_PREVIEW: "0xEc7cf0ea9377C3f899b276Ff318F518f29847704",
       BNB_USD_REF: 450.60, // Approximate reference only
@@ -1374,19 +1370,19 @@
         if (ppHex && ppHex !== "0x") paidPriceWei = BigInt(ppHex);
         renderPrices();
         if (owHex && owHex.length >= 66) {
-          const ow = "0x" + owHex.slice(-40);
+          const ow = checksumOrRaw("0x" + owHex.slice(-40));
           $("cfgOwner").textContent = /^0x0+$/.test(ow) ? "Renounced (prices locked)" : ow;
         }
         if (fHex && pHex) {
           updateProgress(Number(BigInt(fHex)), Number(BigInt(pHex)));
         }
         if (trHex && trHex.length >= 66) {
-          const tr = "0x" + trHex.slice(-40);
+          const tr = checksumOrRaw("0x" + trHex.slice(-40));
           $("cfgTreasury").textContent = tr;
           $("planTreasury").textContent = tr;
         }
         if (tokHex && tokHex.length >= 66) {
-          $("cfgToken").textContent = "0x" + tokHex.slice(-40);
+          setAddrLink("cfgToken", checksumOrRaw("0x" + tokHex.slice(-40)), "token");
         }
       } catch (err) {
         console.warn("Chain state read failed:", err);
@@ -1911,12 +1907,32 @@
       }
     }
 
+    // eth_call returns lowercase addresses; show the EIP-55 checksummed form for known addresses
+    function checksumOrRaw(addr) {
+      const known = [CONFIG.CONTRACT_ADDRESS, CONFIG.TOKEN_ADDRESS, CONFIG.TREASURY_PREVIEW];
+      const hit = known.find(k => k && k.toLowerCase() === String(addr).toLowerCase());
+      return hit || addr;
+    }
+
+    // Safe clickable explorer link for a contract address (no innerHTML)
+    function setAddrLink(id, addr, kind) {
+      const el = $(id);
+      if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) { el.textContent = addr; return; }
+      const a = document.createElement("a");
+      a.href = CONFIG.EXPLORER_URL.replace(/\/$/, "") + "/" + kind + "/" + encodeURIComponent(addr);
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = addr;
+      el.replaceChildren(a);
+    }
+
     // Init display
     if (CONFIG.CONTRACT_ADDRESS) {
       $("modePill").textContent = CONFIG.CHAIN_ID_HEX === "0x38" ? "BSC Mainnet" : "BSC Testnet";
       $("modePill").className = "pill live";
-      $("cfgNetwork").textContent = CONFIG.CHAIN_NAME;
-      $("cfgNft").textContent = CONFIG.CONTRACT_ADDRESS;
+      $("cfgNetwork").textContent = CONFIG.CHAIN_NAME + (CONFIG.CHAIN_ID_HEX === "0x38" ? " Mainnet (Chain ID 56)" : "");
+      setAddrLink("cfgNft", CONFIG.CONTRACT_ADDRESS, "address");
+      if (CONFIG.TOKEN_ADDRESS) setAddrLink("cfgToken", CONFIG.TOKEN_ADDRESS, "token");
     } else {
       $("cfgTreasury").textContent = CONFIG.TREASURY_PREVIEW;
       $("planTreasury").textContent = shortAddr(CONFIG.TREASURY_PREVIEW);
