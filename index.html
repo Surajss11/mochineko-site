@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mochi Neko — 666 BNB Chain NFTs + Instant $MOCHI</title>
+  <meta name="description" content="666 Mochi Neko collectibles on BNB Chain. Low-fee direct on-chain mint with instant $MOCHI token delivery in the same transaction." />
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #121722;
+      --card-2: #171e2c;
+      --border: #242e42;
+      --text: #f3f6fc;
+      --muted: #9aa7bd;
+      --gold: #f5b942;
+      --gold-dark: #d99b1e;
+      --green: #34d399;
+      --blue: #38bdf8;
+      --purple: #a78bfa;
+      --danger: #f87171;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 16px 64px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 14, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+    .brand-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--gold), #f472b6);
+      display: grid;
+      place-items: center;
+      color: #0b0e14;
+      font-weight: 900;
+      font-size: 15px;
+    }
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill.live { border-color: rgba(52, 211, 153, 0.45); color: var(--green); }
+    .pill.preview { border-color: rgba(245, 185, 66, 0.45); color: var(--gold); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--gold);
+      color: #0b0e14;
+      width: 100%;
+      padding: 15px 18px;
+      font-size: 16px;
+    }
+    .btn-primary:hover:not(:disabled) { background: #ffc857; }
+    .btn-secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 100%;
+      padding: 15px 18px;
+      font-size: 16px;
+    }
+    .btn-secondary:hover:not(:disabled) { background: #26344a; }
+    .btn-connect {
+      background: var(--gold);
+      color: #0b0e14;
+      padding: 9px 14px;
+      font-size: 14px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 28px 0 20px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 6vw, 42px);
+      line-height: 1.15;
+      font-weight: 850;
+      margin-bottom: 10px;
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 620px;
+      margin: 0 auto 18px;
+    }
+    .quick-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 17px; font-weight: 800; margin-top: 2px; }
+
+    /* Progress Bar */
+    .progress-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .bar-track {
+      height: 12px;
+      border-radius: 999px;
+      background: #1d2536;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--green));
+      transition: width 0.3s ease;
+    }
+    .progress-sub {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Mint Cards */
+    .mint-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .mint-grid { align-items: stretch; }
+    .mint-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .mint-card .mint-action { margin-top: auto; }
+    .mint-lines {
+      list-style: none;
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .mint-lines li {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(36, 46, 66, 0.6);
+    }
+    .mint-lines li:last-child { border-bottom: none; }
+    .mint-lines strong { color: var(--text); white-space: nowrap; }
+    .mint-card .btn { white-space: nowrap; font-weight: 800; }
+
+    /* Plain Plan card */
+    .plan-card {
+      background: var(--card);
+      border: 1px solid rgba(245, 185, 66, 0.4);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 28px;
+    }
+    .plan-card h2 { font-size: 19px; font-weight: 800; margin-bottom: 10px; }
+    .plan-list { list-style: none; }
+    .plan-list li {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(36, 46, 66, 0.6);
+      font-size: 14px;
+    }
+    .plan-list li:last-child { border-bottom: none; }
+    .plan-list .lbl { color: var(--gold); font-weight: 700; }
+    .plan-list .val { color: var(--text); overflow-wrap: anywhere; }
+    .card.highlight {
+      border-color: rgba(245, 185, 66, 0.5);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .card-title { font-size: 19px; font-weight: 800; }
+    .tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+    }
+    .tag.gold {
+      background: rgba(245, 185, 66, 0.15);
+      color: var(--gold);
+    }
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 8px 0 12px;
+    }
+    .price-big { font-size: 28px; font-weight: 850; }
+    .price-usd { font-size: 13.5px; color: var(--muted); }
+    .meta-list {
+      list-style: none;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .meta-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(36, 46, 66, 0.6);
+    }
+    .meta-list li:last-child { border-bottom: none; }
+    .meta-list strong { color: var(--text); }
+
+    /* Quantity Selector */
+    .qty-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 14px;
+    }
+    .qty-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .qty-val { text-align: center; }
+    .qty-val .n { font-size: 20px; font-weight: 850; display: block; }
+    .qty-val .sub { font-size: 12px; color: var(--muted); }
+
+    .status-msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      word-break: break-word;
+    }
+    .status-msg.show { display: block; }
+    .status-msg.info { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; }
+    .status-msg.ok { background: rgba(52, 211, 153, 0.12); border: 1px solid rgba(52, 211, 153, 0.35); color: #a7f3d0; }
+    .status-msg.err { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #fecaca; }
+
+    /* Sections */
+    section { margin-top: 34px; }
+    .sec-title {
+      font-size: 21px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .sec-sub {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    /* Hero Showcase (3D art trio) */
+    .showcase {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 18px;
+      max-width: 560px;
+    }
+    .showcase figure {
+      position: relative;
+      flex: 1 1 0;
+      margin: 0;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .showcase figure.main {
+      flex: 1.35 1 0;
+      border-color: rgba(245, 185, 66, 0.7);
+      box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.25), 0 16px 40px rgba(245, 185, 66, 0.18);
+    }
+    .showcase img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+    }
+    .showcase figcaption {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 6px;
+      padding: 3px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-align: center;
+      background: rgba(9, 13, 22, 0.78);
+      color: #f8fafc;
+      backdrop-filter: blur(4px);
+    }
+    .showcase figure.main figcaption { color: var(--gold); }
+
+    /* Art Gallery */
+    .art-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .art-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+      text-align: center;
+    }
+    .art-item img {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+      border-radius: 12px;
+    }
+    .art-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 4px 2px;
+    }
+    .art-name { font-size: 13px; font-weight: 700; text-align: left; }
+    .rarity {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+    .r-common { color: #94a3b8; }
+    .r-rare { color: #38bdf8; }
+    .r-epic { color: #c084fc; }
+    .r-legendary { color: #facc15; }
+
+    /* Tokenomics Stacked Bar */
+    .alloc-bar {
+      display: flex;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      background: #1d2536;
+    }
+    .alloc-free { width: 5%; background: var(--green); }
+    .alloc-paid { width: 56.6%; background: var(--gold); }
+    .alloc-lp { width: 38.4%; background: var(--blue); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    /* 3-Step Plan */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .step-num {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0b0e14;
+      background: var(--gold);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .step h3 { font-size: 16px; margin-bottom: 6px; }
+    .step p { font-size: 13.5px; color: var(--muted); }
+
+    /* Facts Grid */
+    .facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .fact {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .fact h4 { font-size: 15px; margin-bottom: 4px; }
+    .fact p { font-size: 13.5px; color: var(--muted); }
+
+    /* Contract Details Box */
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+      color: var(--text);
+    }
+
+    /* FAQ */
+    .faq-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .faq-item summary {
+      padding: 14px 16px;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      list-style: none;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item p {
+      padding: 0 16px 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+
+    /* Wallet modal + account menu + network notice */
+    .net-notice {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 8px 16px;
+      font-size: 13px;
+      color: #fde68a;
+      background: rgba(245, 185, 66, 0.12);
+      border-bottom: 1px solid rgba(245, 185, 66, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .net-notice[hidden] { display: none; }
+    .net-notice button {
+      border: 1px solid rgba(245, 185, 66, 0.6);
+      background: transparent;
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .connect-wrap { position: relative; }
+    .btn-connect.connected { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .acct-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 220px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+      z-index: 40;
+    }
+    .acct-menu[hidden] { display: none; }
+    .acct-menu button, .acct-menu a {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .acct-menu button:hover, .acct-menu a:hover { background: #1e293b; text-decoration: none; }
+    .acct-menu .acct-addr { padding: 8px 12px 6px; font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; word-break: break-all; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop[hidden] { display: none; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+    @media (min-width: 600px) { .modal-backdrop { align-items: center; } }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .modal-head h2 { font-size: 18px; font-weight: 800; }
+    .modal-close {
+      width: 34px; height: 34px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+      font-size: 18px; cursor: pointer;
+    }
+    .modal-sub { color: var(--muted); font-size: 13.5px; margin-bottom: 12px; }
+    .wallet-list { display: flex; flex-direction: column; gap: 8px; }
+    .wallet-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .wallet-row:hover { border-color: var(--gold); text-decoration: none; }
+    .wallet-row .w-icon {
+      width: 34px; height: 34px; border-radius: 9px; flex: 0 0 34px;
+      display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #0b0e14;
+      background: #e2e8f0; overflow: hidden;
+    }
+    .wallet-row .w-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .wallet-row .w-text { flex: 1 1 auto; min-width: 0; }
+    .wallet-row .w-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wallet-row .w-hint { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+    .wallet-row .w-arrow { color: var(--muted); font-size: 18px; }
+    .modal-foot { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+    .modal-foot button { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 12px; }
+    .modal-note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+    .status-msg a { color: inherit; text-decoration: underline; font-weight: 700; }
+
+    /* Mobile-First Responsive */
+    @media (max-width: 720px) {
+      .quick-stats { grid-template-columns: repeat(2, 1fr); }
+      .steps, .facts { grid-template-columns: 1fr; }
+      .mint-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+      .mint-card { padding: 12px; border-radius: 14px; }
+      .mint-card .card-head { margin-bottom: 6px; gap: 4px; }
+      .mint-card .card-title { font-size: 15px; }
+      .mint-card .tag { font-size: 10.5px; padding: 2px 7px; }
+      .mint-card .price-row { flex-direction: column; align-items: flex-start; gap: 0; margin: 4px 0 8px; }
+      .mint-card .price-big { font-size: 19px; }
+      .mint-card .price-usd { font-size: 11px; }
+      .mint-lines { font-size: 11.5px; margin-bottom: 10px; }
+      .mint-lines li { flex-direction: column; gap: 0; padding: 4px 0; }
+      .mint-card .qty-row { padding: 5px 6px; margin-bottom: 10px; border-radius: 10px; }
+      .mint-card .qty-btn { width: 32px; height: 32px; font-size: 18px; border-radius: 8px; }
+      .mint-card .qty-val .n { font-size: 17px; }
+      .mint-card .qty-val .sub { font-size: 10px; }
+      .mint-card .btn { padding: 12px 6px; font-size: 13px; border-radius: 10px; }
+      .mint-card .status-msg { font-size: 11px; padding: 8px; }
+      .plan-card { padding: 14px; margin-bottom: 20px; }
+      .plan-card h2 { font-size: 17px; }
+      .plan-list li { grid-template-columns: 1fr; gap: 1px; padding: 7px 0; font-size: 13.5px; }
+      table { font-size: 12px; }
+      th, td { padding: 8px 4px; }
+      .hero h1 { font-size: 26px; }
+      .hero p { font-size: 14px; margin-bottom: 12px; }
+      .showcase { max-width: 300px; }
+      .wrap { padding: 0 12px 48px; }
+      .hero { padding: 12px 0 10px; }
+      .showcase { max-width: 250px; margin-bottom: 10px; }
+      .hero h1 { font-size: 24px; margin-bottom: 6px; }
+      .hero p { font-size: 13px; margin-bottom: 10px; }
+      .quick-stats { gap: 8px; margin-bottom: 10px; }
+      .stat { padding: 8px 6px; }
+      .stat .v { font-size: 15px; }
+      .progress-card { padding: 10px 12px; margin-bottom: 10px; }
+      .art-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero { padding-top: 18px; }
+      .showcase { gap: 8px; margin-bottom: 14px; }
+      .nav { padding: 10px 12px; }
+      .brand { font-size: 16px; }
+      .pill { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <div class="brand-dot">M</div>
+        <span>Mochi Neko</span>
+      </div>
+      <div class="nav-right">
+        <span id="modePill" class="pill preview">Preview Mode</span>
+        <div class="connect-wrap">
+          <button id="connectBtn" class="btn btn-connect" type="button">Connect Wallet</button>
+          <div id="acctMenu" class="acct-menu" hidden>
+            <div id="acctMenuAddr" class="acct-addr"></div>
+            <button id="acctSwitch" type="button">Switch Wallet</button>
+            <a id="acctScan" href="#" target="_blank" rel="noopener noreferrer">View on BscScan</a>
+            <button id="acctDisconnect" type="button">Disconnect</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="netNotice" class="net-notice" hidden>
+    <span id="netNoticeText">Wrong network. Switch to BNB Chain.</span>
+    <button id="netSwitchBtn" type="button">Switch</button>
+  </div>
+
+  <div id="walletModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="walletModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="walletModalTitle">Connect Wallet</h2>
+        <button id="walletModalClose" class="modal-close" type="button" aria-label="Close">×</button>
+      </div>
+      <p id="walletModalSub" class="modal-sub">Choose your wallet.</p>
+      <div id="walletList" class="wallet-list"></div>
+      <p id="walletModalNote" class="modal-note" hidden></p>
+      <div class="modal-foot"><button id="copyLinkBtn" type="button">Copy site link</button></div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <div class="hero">
+      <div class="showcase" aria-label="Mochi Neko 3D collectibles preview">
+        <figure>
+          <img src="art/mochi-03-cyber.jpg" alt="Cyber Neon Mochi Neko (Rare)" width="1024" height="1024" />
+          <figcaption>RARE</figcaption>
+        </figure>
+        <figure class="main">
+          <img src="art/mochi-06-shogun.jpg" alt="Golden Shogun Mochi Neko (Legendary)" width="1024" height="1024" fetchpriority="high" />
+          <figcaption>LEGENDARY</figcaption>
+        </figure>
+        <figure>
+          <img src="art/mochi-05-plasma.jpg" alt="Obsidian Plasma Mochi Neko (Epic)" width="1024" height="1024" />
+          <figcaption>EPIC</figcaption>
+        </figure>
+      </div>
+      <h1>666 Mochi Neko NFTs.<br />Instant $MOCHI in One Tap.</h1>
+      <p>
+        Plain, 100% on-chain BNB Chain mint. No broken servers, no hidden fees.
+        Every NFT delivers fixed-supply <strong>$MOCHI</strong> tokens in the exact same transaction.
+      </p>
+
+      <div class="quick-stats">
+        <div class="stat">
+          <div class="k">NFT Supply</div>
+          <div class="v">666</div>
+        </div>
+        <div class="stat">
+          <div class="k">$MOCHI Supply</div>
+          <div class="v">100,000,000</div>
+        </div>
+        <div class="stat">
+          <div class="k">PancakeSwap LP</div>
+          <div class="v">$500–$1,000*</div>
+        </div>
+        <div class="stat">
+          <div class="k">Listing Time</div>
+          <div class="v">At 666/666</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simple 1-Tap Mint Cards (side by side on mobile too) -->
+    <div class="mint-grid">
+      <!-- Free Tier -->
+      <div class="card mint-card">
+        <div class="card-head">
+          <div class="card-title">Free Mint</div>
+          <span class="tag">100 NFTs</span>
+        </div>
+        <div class="price-row">
+          <span id="freePriceBig" class="price-big">0.0005 BNB</span>
+          <span id="freePriceUsd" class="price-usd">≈ $0.23 fee*</span>
+        </div>
+        <ul class="mint-lines">
+          <li><span>You get</span><strong>50,000 $MOCHI</strong></li>
+          <li><span>Limit</span><strong>1 per wallet</strong></li>
+        </ul>
+        <button id="mintFreeBtn" class="btn btn-secondary mint-action" type="button">Free Mint · 0.0005 BNB</button>
+        <div id="freeStatus" class="status-msg"></div>
+      </div>
+
+      <!-- Paid Tier -->
+      <div class="card mint-card highlight">
+        <div class="card-head">
+          <div class="card-title">Paid Mint</div>
+          <span class="tag gold">566 NFTs</span>
+        </div>
+        <div class="price-row">
+          <span id="paidPriceBig" class="price-big">0.002 BNB</span>
+          <span id="paidPriceUsd" class="price-usd">≈ $0.90 each*</span>
+        </div>
+        <div class="qty-row">
+          <button id="qtyMinus" class="qty-btn" type="button" aria-label="Decrease quantity">−</button>
+          <div class="qty-val">
+            <span id="qtyNum" class="n">1</span>
+            <span id="qtySummary" class="sub">100,000 $MOCHI</span>
+          </div>
+          <button id="qtyPlus" class="qty-btn" type="button" aria-label="Increase quantity">+</button>
+        </div>
+        <ul class="mint-lines">
+          <li><span>You get</span><strong id="paidRewardOut">100,000 $MOCHI</strong></li>
+          <li><span>Limit</span><strong>Max 10 / wallet</strong></li>
+        </ul>
+        <button id="mintPaidBtn" class="btn btn-primary mint-action" type="button">Paid Mint · 0.002 BNB</button>
+        <div id="paidStatus" class="status-msg"></div>
+      </div>
+    </div>
+
+    <!-- Plain Plan & Token Listing -->
+    <div class="plan-card" id="plainPlan">
+      <h2>Plain Plan &amp; Token Listing</h2>
+      <ul class="plan-list">
+        <li><span class="lbl">Total NFTs</span><span class="val">666 (100 Free, 566 Paid)</span></li>
+        <li><span class="lbl">$MOCHI Supply</span><span class="val">100,000,000 fixed forever. No extra minting, no tax.</span></li>
+        <li><span class="lbl">Tokens on Mint</span><span class="val">50,000 $MOCHI per Free NFT, 100,000 $MOCHI per Paid NFT. Sent to your wallet automatically in the same transaction.</span></li>
+        <li><span class="lbl">Mint Price</span><span class="val">Free Mint <span id="planFreeFee">0.0005 BNB</span> · Paid Mint <span id="planPaidPrice">0.002 BNB</span> each.</span></li>
+        <li><span class="lbl">When Token Lists</span><span class="val">Right after all 666/666 NFTs are minted, the owner will add liquidity and list $MOCHI on PancakeSwap V2. This is done manually by the owner, not locked by the contract.</span></li>
+        <li><span class="lbl">Planned Liquidity</span><span class="val">$500–$1,000 in BNB + 38,400,000 $MOCHI (38.4%) on PancakeSwap V2.</span></li>
+        <li><span class="lbl">Where Mint Money Goes</span><span class="val">100% of Free and Paid mint BNB goes directly to the public owner wallet <span id="planTreasury" class="mono">0x5C16...11BA1</span>.</span></li>
+        <li><span class="lbl">Price Changes</span><span class="val">The owner can change mint prices with the public on-chain <code>setPrices()</code> function. Every change is logged on BscScan, and this page shows the current price.</span></li>
+      </ul>
+    </div>
+
+    <!-- Live Supply Progress -->
+    <div class="progress-card">
+      <div class="progress-top">
+        <span>Mint Progress</span>
+        <span id="progressCount">0 / 666 Minted</span>
+      </div>
+      <div class="bar-track">
+        <div id="progressBar" class="bar-fill"></div>
+      </div>
+      <div class="progress-sub">
+        <span id="freeLeft">Free Tier: 100 / 100 left</span>
+        <span id="paidLeft">Paid Tier: 566 / 566 left</span>
+      </div>
+    </div>
+
+
+    <!-- Artwork Preview -->
+    <section>
+      <h2 class="sec-title">Mochi Neko Collectibles</h2>
+      <p class="sec-sub">3D Mochi Neko art preview. Final art for each NFT depends on the metadata published at launch.</p>
+      <div class="art-grid">
+        <div class="art-item">
+          <img src="art/mochi-01-sakura.jpg" alt="Sakura Spirit Mochi Neko (Common)" width="1024" height="1024" loading="lazy" />
+          <div class="art-meta"><span class="art-name">Sakura Spirit</span><span class="rarity r-common">COMMON</span></div>
+        </div>
+        <div class="art-item">
+          <img src="art/mochi-02-matcha.jpg" alt="Matcha Ronin Mochi Neko (Common)" width="1024" height="1024" loading="lazy" />
+          <div class="art-meta"><span class="art-name">Matcha Ronin</span><span class="rarity r-common">COMMON</span></div>
+        </div>
+        <div class="art-item">
+          <img src="art/mochi-03-cyber.jpg" alt="Cyber Neon Mochi Neko (Rare)" width="1024" height="1024" loading="lazy" />
+          <div class="art-meta"><span class="art-name">Cyber Neon</span><span class="rarity r-rare">RARE</span></div>
+        </div>
+        <div class="art-item">
+          <img src="art/mochi-04-cobalt.jpg" alt="Astral Cobalt Mochi Neko (Rare)" width="1024" height="1024" loading="lazy" />
+          <div class="art-meta"><span class="art-name">Astral Cobalt</span><span class="rarity r-rare">RARE</span></div>
+        </div>
+        <div class="art-item">
+          <img src="art/mochi-05-plasma.jpg" alt="Obsidian Plasma Mochi Neko (Epic)" width="1024" height="1024" loading="lazy" />
+          <div class="art-meta"><span class="art-name">Obsidian Plasma</span><span class="rarity r-epic">EPIC</span></div>
+        </div>
+        <div class="art-item">
+          <img src="art/mochi-06-shogun.jpg" alt="Golden Shogun Mochi Neko (Legendary)" width="1024" height="1024" loading="lazy" />
+          <div class="art-meta"><span class="art-name">Golden Shogun</span><span class="rarity r-legendary">LEGENDARY</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Token Supply & Allocation -->
+    <section>
+      <h2 class="sec-title">$MOCHI Token Supply &amp; Allocation</h2>
+      <p class="sec-sub">Fixed 100,000,000 $MOCHI max supply. Minted once at deploy — zero extra minting, zero tax, zero pause, zero blacklist.</p>
+      <div class="card">
+        <div class="alloc-bar" aria-label="Token allocation bar">
+          <div class="alloc-free" title="5.0% Free Mint Rewards"></div>
+          <div class="alloc-paid" title="56.6% Paid Mint Rewards"></div>
+          <div class="alloc-lp" title="38.4% PancakeSwap V2 LP Allocation"></div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Allocation</th>
+              <th>$MOCHI Tokens</th>
+              <th>Share</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="dot" style="background:var(--green)"></span>Free Mint Rewards</td>
+              <td>5,000,000</td>
+              <td>5.0%</td>
+              <td>100 NFTs × 50,000 $MOCHI (instant on mint)</td>
+            </tr>
+            <tr>
+              <td><span class="dot" style="background:var(--gold)"></span>Paid Mint Rewards</td>
+              <td>56,600,000</td>
+              <td>56.6%</td>
+              <td>566 NFTs × 100,000 $MOCHI (instant on mint)</td>
+            </tr>
+            <tr>
+              <td><span class="dot" style="background:var(--blue)"></span>PancakeSwap V2 LP</td>
+              <td>38,400,000</td>
+              <td>38.4%</td>
+              <td>Held in public Treasury for manual listing after sellout</td>
+            </tr>
+            <tr>
+              <td><span class="dot" style="background:#475569"></span>Hidden Team / Dev</td>
+              <td>0</td>
+              <td>0.0%</td>
+              <td>No extra mint function, no hidden dev reserve</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Verifiable On-Chain Facts -->
+    <section>
+      <h2 class="sec-title">On-Chain Facts &amp; Transparency</h2>
+      <p class="sec-sub">Everything below can be checked directly on BscScan once deployed.</p>
+      <div class="facts">
+        <div class="fact">
+          <h4>No Pause, No Drain, One Owner Power Only</h4>
+          <p>$MOCHI has no owner, extra mint, pause, blacklist, or tax. The NFT owner's only power is <code>setPrices()</code> (logged on BscScan). The owner cannot pause minting, take BNB from the contract, or move the minter tokens.</p>
+        </div>
+        <div class="fact">
+          <h4>100% On-Chain (No Backend Server)</h4>
+          <p>Free and Paid mints go straight to BNB Chain. No backend server.</p>
+        </div>
+        <div class="fact">
+          <h4>Direct Treasury Routing</h4>
+          <p>100% of mint BNB goes to the owner wallet in the same transaction. The contract keeps 0 BNB.</p>
+        </div>
+        <div class="fact">
+          <h4>Manual PancakeSwap LP Target</h4>
+          <p>The owner adds liquidity manually after sellout ($500–$1,000 BNB + 38.4M $MOCHI). It is a plan, not a contract lock.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px;">
+        <ul class="meta-list" style="margin-bottom:0;">
+          <li><span>Network</span><strong id="cfgNetwork">BNB Smart Chain Testnet (Preview)</strong></li>
+          <li><span>NFT Contract</span><span id="cfgNft" class="mono">Not deployed yet (Preview Mode)</span></li>
+          <li><span>$MOCHI Token</span><span id="cfgToken" class="mono">Deployed automatically with NFT contract</span></li>
+          <li><span>Public Treasury</span><span id="cfgTreasury" class="mono">0x5C16a7984Ad6Ba6EeE23d25d223AfcD4D8D11BA1</span></li>
+          <li><span>Price-Control Owner</span><span id="cfgOwner" class="mono">Set at deploy (defaults to Treasury)</span></li>
+          <li><span>Current Free / Paid Price</span><strong id="cfgPrices">0.0005 BNB / 0.002 BNB</strong></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Plain Honest FAQ -->
+    <section>
+      <h2 class="sec-title">Frequently Asked Questions</h2>
+      <details class="faq-item" open>
+        <summary>How do I get my $MOCHI tokens?</summary>
+        <p>Automatically in the exact same transaction when you mint. Free mint sends 50,000 $MOCHI and Paid mint sends 100,000 $MOCHI per NFT directly to your wallet — no separate claim step.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Why is there a 0.0005 BNB fee on the Free Mint?</summary>
+        <p>It is a tiny fee to slow down bots, together with the 1-per-wallet limit. 100% of it goes to the public owner wallet.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Can the mint price change during the mint?</summary>
+        <p>Yes. The owner can change mint prices with <code>setPrices()</code>. Every change is logged on BscScan, and this page always shows the current price.</p>
+      </details>
+      <details class="faq-item">
+        <summary>When will $MOCHI list on PancakeSwap V2?</summary>
+        <p>Right after all 666 NFTs are minted. The owner will list $MOCHI on PancakeSwap V2 and share the pool link.</p>
+      </details>
+      <details class="faq-item">
+        <summary>How much liquidity will be added on PancakeSwap?</summary>
+        <p>The plan is <strong>$500–$1,000 in BNB</strong> plus 38,400,000 $MOCHI. The owner adds it manually.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Is any profit or token price guaranteed?</summary>
+        <p>No. NFTs and memecoins are highly speculative digital collectibles. There is zero guarantee of sellout, token price, trading volume, or profit. Only mint what you are comfortable spending.</p>
+      </details>
+    </section>
+
+    <footer>
+      <p>*Approximate USD values shown using $450.60/BNB reference (Dec 23, 2026) and fluctuate with live BNB market price.</p>
+      <p style="margin-top:6px;">Mochi Neko • Pure Static BNB Chain Mint Interface • Zero Backend • DYOR — No Financial Advice or Profit Guarantees.</p>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION — Update CONTRACT_ADDRESS & network after Testnet/Mainnet deploy
+    //
+    // BNB TESTNET (default now):
+    //   CHAIN_ID_HEX: "0x61", RPC_URL: "https://data-seed-prebsc-1-s1.bnbchain.org:8545", EXPLORER_URL: "https://testnet.bscscan.com"
+    // BNB MAINNET (swap these 3 lines + CHAIN_NAME "BNB Smart Chain"):
+    //   CHAIN_ID_HEX: "0x38", RPC_URL: "https://bsc-dataseed.bnbchain.org", EXPLORER_URL: "https://bscscan.com"
+    //
+    // CONTRACT_ADDRESS: "" = Preview Mode (demo mints only). Paste the deployed TrustMintNFT address to go live.
+    // WALLETCONNECT_PROJECT_ID: "" = WalletConnect row hidden. See LAUNCH_PLAN.md section 8 to enable
+    //   Binance Web3 / 400+ wallets via WalletConnect (needs the official AppKit bundle added).
+    // =========================================================================
+    const CONFIG = {
+      CONTRACT_ADDRESS: "", // Leave empty for local Preview/Demo mode
+      CHAIN_ID_HEX: "0x61", // "0x61" = BSC Testnet (97), "0x38" = BSC Mainnet (56)
+      CHAIN_NAME: "BNB Smart Chain Testnet",
+      RPC_URL: "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+      EXPLORER_URL: "https://testnet.bscscan.com",
+      WALLETCONNECT_PROJECT_ID: "",
+      TREASURY_PREVIEW: "0x5C16a7984Ad6Ba6EeE23d25d223AfcD4D8D11BA1",
+      BNB_USD_REF: 450.60, // Approximate reference only
+      // Launch prices (preview defaults). Once deployed, the site reads freeFee() / paidPrice()
+      // live from the contract, so owner setPrices() changes show up automatically.
+      FREE_FEE_WEI: 500000000000000n,  // 0.0005 BNB
+      PAID_PRICE_WEI: 2000000000000000n, // 0.002 BNB
+      MAX_FREE: 100,
+      MAX_PAID: 566,
+      MAX_PAID_PER_WALLET: 10
+    };
+
+    // Exact 4-byte selectors verified from compiled TrustMintNFT ABI
+    const SEL = {
+      mintFree: "0x8ab53447",
+      mintPaid: "0x26c7f77c",
+      freeMinted: "0xd10a1a2b",
+      paidMinted: "0x2806b8fb",
+      treasury: "0x61d027b3",
+      token: "0xfc0c546a",
+      freeFee: "0x1ebb11b5",
+      paidPrice: "0xf1da76a7",
+      owner: "0x8da5cb5b"
+    };
+
+    let freeFeeWei = CONFIG.FREE_FEE_WEI;
+    let paidPriceWei = CONFIG.PAID_PRICE_WEI;
+
+    function weiToBnb(w) { return ethers_format(w); }
+    function ethers_format(w) {
+      // format wei -> BNB string without external libs, trimming trailing zeros (min 1 decimal)
+      let s = w.toString().padStart(19, "0");
+      let whole = s.slice(0, -18);
+      let frac = s.slice(-18).replace(/0+$/, "");
+      if (frac.length === 0) frac = "0";
+      return whole + "." + frac;
+    }
+    function weiToUsd(w) {
+      return (Number(w) / 1e18 * CONFIG.BNB_USD_REF).toFixed(2);
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function renderPrices() {
+      const freeStr = weiToBnb(freeFeeWei);
+      const paidStr = weiToBnb(paidPriceWei);
+      $("freePriceBig").textContent = freeFeeWei === 0n ? "0 BNB (gas only)" : freeStr + " BNB";
+      $("freePriceUsd").textContent = freeFeeWei === 0n ? "network gas only" : "≈ $" + weiToUsd(freeFeeWei) + " fee*";
+      $("mintFreeBtn").textContent = freeFeeWei === 0n ? "Free Mint · Gas only" : "Free Mint · " + freeStr + " BNB";
+      if ($("planFreeFee")) $("planFreeFee").textContent = freeFeeWei === 0n ? "0 BNB (gas only)" : freeStr + " BNB";
+      if ($("planPaidPrice")) $("planPaidPrice").textContent = paidStr + " BNB";
+      $("paidPriceBig").textContent = paidStr + " BNB";
+      $("paidPriceUsd").textContent = "≈ $" + weiToUsd(paidPriceWei) + " per NFT*";
+      $("cfgPrices").textContent = freeStr + " BNB / " + paidStr + " BNB";
+      updatePaidCalculator();
+    }
+
+    let account = null;
+    let paidQty = 1;
+    let demoFreeMinted = 0;
+    let demoPaidMinted = 0;
+
+    function shortAddr(addr) {
+      return addr ? addr.slice(0, 6) + "..." + addr.slice(-4) : "";
+    }
+
+    function setStatus(id, type, msg) {
+      const el = $(id);
+      el.className = "status-msg show " + type;
+      el.textContent = msg;
+    }
+
+    // Status with a safe clickable BscScan link (no innerHTML)
+    function setTxStatus(id, type, before, hash, after) {
+      const el = $(id);
+      el.className = "status-msg show " + type;
+      el.textContent = "";
+      el.appendChild(document.createTextNode(before + " "));
+      const a = document.createElement("a");
+      a.href = CONFIG.EXPLORER_URL.replace(/\/$/, "") + "/tx/" + encodeURIComponent(hash);
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "View on BscScan";
+      el.appendChild(a);
+      if (after) el.appendChild(document.createTextNode(" " + after));
+    }
+
+    function updateProgress(freeCount, paidCount) {
+      const total = freeCount + paidCount;
+      const pct = Math.min(100, (total / (CONFIG.MAX_FREE + CONFIG.MAX_PAID)) * 100);
+      $("progressCount").textContent = total + " / 666 Minted";
+      $("progressBar").style.width = pct.toFixed(1) + "%";
+      $("freeLeft").textContent = "Free Tier: " + (CONFIG.MAX_FREE - freeCount) + " / " + CONFIG.MAX_FREE + " left";
+      $("paidLeft").textContent = "Paid Tier: " + (CONFIG.MAX_PAID - paidCount) + " / " + CONFIG.MAX_PAID + " left";
+    }
+
+    function updatePaidCalculator() {
+      const totalWei = paidPriceWei * BigInt(paidQty);
+      const costBnb = weiToBnb(totalWei);
+      const reward = (paidQty * 100000).toLocaleString("en-US");
+      $("qtyNum").textContent = String(paidQty);
+      $("qtySummary").textContent = reward + " $MOCHI";
+      $("paidRewardOut").textContent = reward + " $MOCHI";
+      $("mintPaidBtn").textContent = paidQty > 1 ? "Paid Mint ×" + paidQty + " · " + costBnb + " BNB" : "Paid Mint · " + costBnb + " BNB";
+    }
+
+    function encodeUint256(n) {
+      return BigInt(n).toString(16).padStart(64, "0");
+    }
+
+    // =========================================================================
+    // Wallet discovery: EIP-6963 + legacy injected globals (deduped)
+    // =========================================================================
+    const eip6963Providers = []; // { info, provider }
+    window.addEventListener("eip6963:announceProvider", (event) => {
+      const d = event && event.detail;
+      if (!d || !d.info || !d.provider) return;
+      if (eip6963Providers.some((p) => p.provider === d.provider || p.info.uuid === d.info.uuid)) return;
+      eip6963Providers.push({ info: d.info, provider: d.provider });
+    });
+    try { window.dispatchEvent(new Event("eip6963:requestProvider")); } catch (e) {}
+
+    function safeGet(fn) { try { return fn(); } catch (e) { return undefined; } }
+
+    function detectWallets() {
+      const list = [];
+      const seen = new Set();
+      const add = (provider, name, icon, rdns) => {
+        if (!provider || typeof provider.request !== "function" || seen.has(provider)) return;
+        seen.add(provider);
+        list.push({ provider, name, icon: icon || "", rdns: rdns || "" });
+      };
+      for (const p of eip6963Providers) add(p.provider, p.info.name || "Browser Wallet", p.info.icon, p.info.rdns);
+
+      const binance = safeGet(() => window.binancew3w && window.binancew3w.ethereum);
+      add(binance, "Binance Web3 Wallet", "", "com.binance");
+      const okx = safeGet(() => window.okxwallet);
+      add(okx, "OKX Wallet", "", "com.okex.wallet");
+      const trust = safeGet(() => window.trustwallet && (window.trustwallet.ethereum || window.trustwallet));
+      add(trust, "Trust Wallet", "", "com.trustwallet");
+
+      const eth = safeGet(() => window.ethereum);
+      if (eth && Array.isArray(eth.providers)) {
+        for (const p of eth.providers) add(p, legacyName(p), "", "");
+      }
+      if (eth) add(eth, legacyName(eth), "", "");
+      return list;
+    }
+
+    function legacyName(p) {
+      if (!p) return "Browser Wallet";
+      if (p.isBinance || p.isBinanceWallet) return "Binance Web3 Wallet";
+      if (p.isOkxWallet || p.isOKExWallet) return "OKX Wallet";
+      if (p.isTrust || p.isTrustWallet) return "Trust Wallet";
+      if (p.isRabby) return "Rabby Wallet";
+      if (p.isBitKeep || p.isBitget) return "Bitget Wallet";
+      if (p.isCoinbaseWallet) return "Coinbase Wallet";
+      if (p.isPhantom) return "Phantom";
+      if (p.isTokenPocket) return "TokenPocket";
+      if (p.isSafePal) return "SafePal";
+      if (p.isMetaMask) return "MetaMask";
+      return "Browser Wallet";
+    }
+
+    // =========================================================================
+    // Active provider + account/chain listeners
+    // =========================================================================
+    let activeProvider = null;
+    let activeWalletName = "";
+    let listeners = null; // { provider, onAccounts, onChain }
+
+    function detachListeners() {
+      if (listeners && listeners.provider && typeof listeners.provider.removeListener === "function") {
+        try { listeners.provider.removeListener("accountsChanged", listeners.onAccounts); } catch (e) {}
+        try { listeners.provider.removeListener("chainChanged", listeners.onChain); } catch (e) {}
+      }
+      listeners = null;
+    }
+
+    function attachListeners(provider) {
+      detachListeners();
+      if (!provider || typeof provider.on !== "function") return;
+      const onAccounts = (accounts) => {
+        if (!accounts || accounts.length === 0) {
+          resetConnection();
+          return;
+        }
+        account = accounts[0];
+        updateConnectUI();
+        refreshChainState();
+      };
+      const onChain = (cid) => {
+        checkNetworkNotice(cid);
+        refreshChainState();
+      };
+      provider.on("accountsChanged", onAccounts);
+      provider.on("chainChanged", onChain);
+      listeners = { provider, onAccounts, onChain };
+    }
+
+    function resetConnection() {
+      detachListeners();
+      account = null;
+      activeProvider = null;
+      activeWalletName = "";
+      $("acctMenu").hidden = true;
+      $("netNotice").hidden = true;
+      updateConnectUI();
+    }
+
+    function updateConnectUI() {
+      const btn = $("connectBtn");
+      if (account) {
+        btn.textContent = shortAddr(account);
+        btn.classList.add("connected");
+      } else {
+        btn.textContent = "Connect Wallet";
+        btn.classList.remove("connected");
+      }
+    }
+
+    async function checkNetworkNotice(hint) {
+      if (!activeProvider || !account) { $("netNotice").hidden = true; return; }
+      try {
+        const cid = (typeof hint === "string" && hint) ? hint : await activeProvider.request({ method: "eth_chainId" });
+        const wrong = String(cid).toLowerCase() !== CONFIG.CHAIN_ID_HEX.toLowerCase();
+        $("netNoticeText").textContent = "Wrong network. Switch your wallet to " + CONFIG.CHAIN_NAME + ".";
+        $("netNotice").hidden = !wrong;
+      } catch (e) {
+        $("netNotice").hidden = true;
+      }
+    }
+
+    // =========================================================================
+    // Read-only JSON-RPC: wallet provider if connected, else public RPC
+    // =========================================================================
+    let rpcId = 1;
+    async function rpcRequest(method, params) {
+      if (activeProvider && account) {
+        return activeProvider.request({ method, params });
+      }
+      const res = await fetch(CONFIG.RPC_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params })
+      });
+      const json = await res.json();
+      if (json.error) throw new Error(json.error.message || "RPC error");
+      return json.result;
+    }
+
+    async function ethCall(data) {
+      if (!CONFIG.CONTRACT_ADDRESS) return null;
+      return rpcRequest("eth_call", [{ to: CONFIG.CONTRACT_ADDRESS, data }, "latest"]);
+    }
+
+    async function refreshChainState() {
+      if (!CONFIG.CONTRACT_ADDRESS) {
+        updateProgress(demoFreeMinted, demoPaidMinted);
+        return;
+      }
+      try {
+        const [fHex, pHex, trHex, tokHex, ffHex, ppHex, owHex] = await Promise.all([
+          ethCall(SEL.freeMinted),
+          ethCall(SEL.paidMinted),
+          ethCall(SEL.treasury),
+          ethCall(SEL.token),
+          ethCall(SEL.freeFee),
+          ethCall(SEL.paidPrice),
+          ethCall(SEL.owner)
+        ]);
+        if (ffHex && ffHex !== "0x") freeFeeWei = BigInt(ffHex);
+        if (ppHex && ppHex !== "0x") paidPriceWei = BigInt(ppHex);
+        renderPrices();
+        if (owHex && owHex.length >= 66) {
+          const ow = "0x" + owHex.slice(-40);
+          $("cfgOwner").textContent = /^0x0+$/.test(ow) ? "Renounced (prices locked)" : ow;
+        }
+        if (fHex && pHex) {
+          updateProgress(Number(BigInt(fHex)), Number(BigInt(pHex)));
+        }
+        if (trHex && trHex.length >= 66) {
+          const tr = "0x" + trHex.slice(-40);
+          $("cfgTreasury").textContent = tr;
+          $("planTreasury").textContent = tr;
+        }
+        if (tokHex && tokHex.length >= 66) {
+          $("cfgToken").textContent = "0x" + tokHex.slice(-40);
+        }
+      } catch (err) {
+        console.warn("Chain state read failed:", err);
+      }
+    }
+
+    async function ensureNetwork() {
+      if (!activeProvider) return false;
+      const chainId = await activeProvider.request({ method: "eth_chainId" });
+      if (String(chainId).toLowerCase() === CONFIG.CHAIN_ID_HEX.toLowerCase()) return true;
+      try {
+        await activeProvider.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: CONFIG.CHAIN_ID_HEX }]
+        });
+      } catch (err) {
+        const code = err && (err.code || (err.data && err.data.originalError && err.data.originalError.code));
+        if (code === 4902 || code === -32603) {
+          await activeProvider.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: CONFIG.CHAIN_ID_HEX,
+              chainName: CONFIG.CHAIN_NAME,
+              nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
+              rpcUrls: [CONFIG.RPC_URL],
+              blockExplorerUrls: [CONFIG.EXPLORER_URL]
+            }]
+          });
+        } else {
+          throw err;
+        }
+      }
+      await checkNetworkNotice();
+      return true;
+    }
+
+    // =========================================================================
+    // Wallet modal
+    // =========================================================================
+    let connectWaiters = [];
+
+    function siteUrl() {
+      return window.location.href.split("#")[0];
+    }
+    function isHostedPage() {
+      return window.location.protocol === "https:" || window.location.protocol === "http:";
+    }
+
+    function walletIconEl(w) {
+      const box = document.createElement("span");
+      box.className = "w-icon";
+      if (w.icon && /^data:image\//.test(w.icon)) {
+        const img = document.createElement("img");
+        img.src = w.icon;
+        img.alt = "";
+        box.appendChild(img);
+      } else {
+        box.textContent = (w.letter || w.name || "?").slice(0, 1).toUpperCase();
+        if (w.color) box.style.background = w.color;
+      }
+      return box;
+    }
+
+    function makeRow({ name, hint, icon, letter, color, onClick, href }) {
+      const row = document.createElement(href ? "a" : "button");
+      row.className = "wallet-row";
+      if (href) {
+        row.href = href;
+        row.rel = "noopener noreferrer";
+      } else {
+        row.type = "button";
+      }
+      row.appendChild(walletIconEl({ name, icon, letter, color }));
+      const text = document.createElement("span");
+      text.className = "w-text";
+      const n = document.createElement("span");
+      n.className = "w-name";
+      n.textContent = name;
+      text.appendChild(n);
+      if (hint) {
+        const hh = document.createElement("span");
+        hh.className = "w-hint";
+        hh.textContent = hint;
+        text.appendChild(hh);
+      }
+      row.appendChild(text);
+      const arrow = document.createElement("span");
+      arrow.className = "w-arrow";
+      arrow.textContent = "›";
+      row.appendChild(arrow);
+      if (onClick) row.addEventListener("click", onClick);
+      return row;
+    }
+
+    function deepLinks() {
+      const full = siteUrl();
+      const enc = encodeURIComponent(full);
+      const originEnc = encodeURIComponent(window.location.origin || full);
+      const hostPath = window.location.host + window.location.pathname + window.location.search;
+      return [
+        { name: "MetaMask", letter: "M", color: "#f6851b", hint: "Opens this site in MetaMask", href: "https://metamask.app.link/dapp/" + hostPath },
+        { name: "Trust Wallet", letter: "T", color: "#3375bb", hint: "Opens this site in Trust Wallet", href: "https://link.trustwallet.com/open_url?coin_id=20000714&url=" + enc },
+        { name: "OKX Wallet", letter: "O", color: "#e5e7eb", hint: "Opens this site in OKX Wallet", href: "https://www.okx.com/download?deeplink=" + encodeURIComponent("okx://wallet/dapp/url?dappUrl=" + enc) },
+        { name: "Bitget Wallet", letter: "B", color: "#00f0ff", hint: "Opens this site in Bitget Wallet", href: "https://bkcode.vip?action=dapp&url=" + enc },
+        { name: "Phantom", letter: "P", color: "#ab9ff2", hint: "Opens this site in Phantom", href: "https://phantom.com/ul/browse/" + enc + "?ref=" + originEnc }
+      ];
+    }
+
+    function appendBinanceRow(list) {
+      const note = $("walletModalNote");
+      list.appendChild(makeRow({
+        name: "Binance Web3 Wallet",
+        letter: "B",
+        color: "#f0b90b",
+        hint: "Works via WalletConnect at launch or inside Binance App",
+        onClick: () => {
+          note.hidden = false;
+          note.textContent = "Binance removed external deep links on Oct 30, 2026. For 1-tap connect from Chrome/Safari, WalletConnect v2 activates with the live domain — or copy the link below and open it in Binance App → Web3 → Discover.";
+        }
+      }));
+    }
+
+    function openWalletModal(mode) {
+      const list = $("walletList");
+      list.textContent = "";
+      const note = $("walletModalNote");
+      note.hidden = true;
+      note.textContent = "";
+      const wallets = detectWallets();
+
+      if (wallets.length > 0 && mode !== "mobile-links") {
+        $("walletModalTitle").textContent = "Choose Wallet";
+        $("walletModalSub").textContent = "Detected wallets in this browser:";
+        for (const w of wallets) {
+          list.appendChild(makeRow({
+            name: w.name, icon: w.icon, hint: "Detected",
+            onClick: () => connectWith(w)
+          }));
+        }
+        if (isMobileUA()) {
+          const more = document.createElement("p");
+          more.className = "modal-note";
+          more.textContent = "Other wallets:";
+          list.appendChild(more);
+          appendBinanceRow(list);
+          appendDeepLinkRows(list);
+        }
+      } else {
+        $("walletModalTitle").textContent = "Connect Wallet";
+        $("walletModalSub").textContent = isMobileUA()
+          ? "Tap your wallet. It opens this site inside the wallet app, then tap Connect."
+          : "No wallet extension found. Install one of these, or open this site on your phone.";
+        if (isMobileUA()) {
+          appendBinanceRow(list);
+          appendDeepLinkRows(list);
+        } else {
+          const installs = [
+            { name: "MetaMask", letter: "M", color: "#f6851b", href: "https://metamask.io/download/" },
+            { name: "OKX Wallet", letter: "O", color: "#e5e7eb", href: "https://www.okx.com/web3" },
+            { name: "Trust Wallet", letter: "T", color: "#3375bb", href: "https://trustwallet.com/download" },
+            { name: "Binance Wallet", letter: "B", color: "#f0b90b", href: "https://www.binance.com/en/web3wallet" }
+          ];
+          for (const w of installs) list.appendChild(makeRow({ ...w, hint: "Install extension" }));
+        }
+        if (!isHostedPage()) {
+          note.hidden = false;
+          note.textContent = "Local preview: wallet app links work after the site is hosted on https.";
+        }
+      }
+
+      if (CONFIG.WALLETCONNECT_PROJECT_ID && window.MochiWalletConnect) {
+        list.appendChild(makeRow({
+          name: "Binance / All Wallets (WalletConnect)", letter: "W", color: "#3b99fc",
+          hint: "Scan or open 400+ wallets",
+          onClick: () => { closeWalletModal(); window.MochiWalletConnect.open(); }
+        }));
+      }
+      $("walletModal").hidden = false;
+    }
+
+    function appendDeepLinkRows(list) {
+      for (const w of deepLinks()) {
+        const row = makeRow(w);
+        if (!isHostedPage()) {
+          row.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            $("walletModalNote").hidden = false;
+            $("walletModalNote").textContent = "Local preview: wallet app links work after the site is hosted on https.";
+          });
+        }
+        list.appendChild(row);
+      }
+    }
+
+    function isMobileUA() {
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "");
+    }
+
+    function closeWalletModal() {
+      $("walletModal").hidden = true;
+    }
+
+    function resolveWaiters(ok) {
+      const ws = connectWaiters;
+      connectWaiters = [];
+      ws.forEach((r) => r(ok));
+    }
+
+    async function connectWith(w) {
+      try {
+        const accounts = await w.provider.request({ method: "eth_requestAccounts" });
+        if (!accounts || !accounts.length) throw new Error("no accounts");
+        detachListeners();
+        activeProvider = w.provider;
+        activeWalletName = w.name;
+        account = accounts[0];
+        attachListeners(activeProvider);
+        updateConnectUI();
+        closeWalletModal();
+        if (CONFIG.CONTRACT_ADDRESS) {
+          try { await ensureNetwork(); } catch (e) {}
+          await checkNetworkNotice();
+          await refreshChainState();
+        }
+        resolveWaiters(true);
+        return true;
+      } catch (err) {
+        setStatus("freeStatus", "err", (err && err.code === 4001) ? "Connection cancelled in wallet." : "Could not connect wallet.");
+        resolveWaiters(false);
+        return false;
+      }
+    }
+
+    // Returns a promise that resolves true once connected (or false if cancelled / modal needed)
+    function connectWallet(forcePicker) {
+      if (account && !forcePicker) return Promise.resolve(true);
+      const wallets = detectWallets();
+      if (wallets.length === 1 && !forcePicker) {
+        return connectWith(wallets[0]);
+      }
+      openWalletModal();
+      return new Promise((resolve) => connectWaiters.push(resolve));
+    }
+
+    // =========================================================================
+    // Errors + tx confirmation
+    // =========================================================================
+    function collectErrorText(err) {
+      const parts = [];
+      const walk = (e, depth) => {
+        if (!e || depth > 4) return;
+        if (typeof e === "string") { parts.push(e); return; }
+        if (e.code !== undefined) parts.push("code:" + e.code);
+        if (e.message) parts.push(String(e.message));
+        if (e.reason) parts.push(String(e.reason));
+        if (typeof e.data === "string") parts.push(e.data);
+        if (e.data && typeof e.data === "object") walk(e.data, depth + 1);
+        if (e.error) walk(e.error, depth + 1);
+        if (e.originalError) walk(e.originalError, depth + 1);
+      };
+      walk(err, 0);
+      return parts.join(" | ");
+    }
+
+    function friendlyTxError(err) {
+      const t = collectErrorText(err);
+      const l = t.toLowerCase();
+      if (/code:4001/.test(l) || /user rejected|user denied|rejected the request|cancell?ed by user/.test(l)) return "Transaction cancelled in wallet.";
+      if (/insufficient funds|insufficient balance|exceeds balance/.test(l)) return "Not enough BNB for mint + network gas.";
+      if (/free limit reached/.test(l)) return "This wallet already claimed its 1 Free NFT.";
+      if (/wallet limit exceeded/.test(l)) return "Max 10 Paid NFTs per wallet reached.";
+      if (/sold out|exceeds paid supply/.test(l)) return "This mint tier is sold out.";
+      if (/incorrect free fee|incorrect bnb sent/.test(l)) return "Mint price changed just now — please tap again for the live price.";
+      if (/eoa only/.test(l)) return "Please mint from a normal wallet, not a smart contract.";
+      if (/wrong network|chain/.test(l) && /mismatch|unsupported/.test(l)) return "Wrong network. Switch your wallet to " + CONFIG.CHAIN_NAME + ".";
+      return "Transaction failed. Please try again.";
+    }
+
+    async function waitForReceipt(hash, statusId, label) {
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        try {
+          const rc = await rpcRequest("eth_getTransactionReceipt", [hash]);
+          if (rc) {
+            if (rc.status === "0x0") {
+              setTxStatus(statusId, "err", label + " failed on-chain.", hash);
+            } else {
+              setTxStatus(statusId, "ok", label + " Confirmed!", hash);
+            }
+            await refreshChainState();
+            return;
+          }
+        } catch (e) {}
+      }
+      setTxStatus(statusId, "info", label + " still pending.", hash, "Check BscScan for the result.");
+    }
+
+    async function sendMint(statusId, label, valueWei, data) {
+      if (!account || !activeProvider) {
+        const ok = await connectWallet();
+        if (!ok || !account || !activeProvider) return;
+      }
+      try {
+        await ensureNetwork();
+        await refreshChainState();
+        return true;
+      } catch (err) {
+        setStatus(statusId, "err", friendlyTxError(err));
+        return false;
+      }
+    }
+
+    async function handleMintFree() {
+      if (!CONFIG.CONTRACT_ADDRESS) {
+        if (demoFreeMinted >= CONFIG.MAX_FREE) {
+          setStatus("freeStatus", "err", "Preview: Free tier sold out.");
+          return;
+        }
+        demoFreeMinted += 1;
+        updateProgress(demoFreeMinted, demoPaidMinted);
+        setStatus("freeStatus", "ok", "Preview Mode simulation: 1 Free NFT + 50,000 $MOCHI minted (" + weiToBnb(freeFeeWei) + " BNB -> Treasury). Deploy contract to enable live minting.");
+        return;
+      }
+      if (!account || !activeProvider) {
+        const ok = await connectWallet();
+        if (!ok || !account) return;
+      }
+      try {
+        await ensureNetwork();
+        await refreshChainState(); // re-read live freeFee() right before sending
+        setStatus("freeStatus", "info", "Confirm " + weiToBnb(freeFeeWei) + " BNB transaction in your wallet...");
+        const txHash = await activeProvider.request({
+          method: "eth_sendTransaction",
+          params: [{
+            from: account,
+            to: CONFIG.CONTRACT_ADDRESS,
+            value: "0x" + freeFeeWei.toString(16),
+            data: SEL.mintFree
+          }]
+        });
+        setTxStatus("freeStatus", "info", "Free mint submitted. Pending...", txHash);
+        waitForReceipt(txHash, "freeStatus", "Free mint");
+      } catch (err) {
+        setStatus("freeStatus", "err", friendlyTxError(err));
+      }
+    }
+
+    async function handleMintPaid() {
+      if (!CONFIG.CONTRACT_ADDRESS) {
+        if (demoPaidMinted + paidQty > CONFIG.MAX_PAID) {
+          setStatus("paidStatus", "err", "Preview: Not enough paid supply left.");
+          return;
+        }
+        demoPaidMinted += paidQty;
+        updateProgress(demoFreeMinted, demoPaidMinted);
+        const reward = (paidQty * 100000).toLocaleString("en-US");
+        const costBnb = weiToBnb(paidPriceWei * BigInt(paidQty));
+        setStatus("paidStatus", "ok", "Preview Mode simulation: " + paidQty + " Paid NFT(s) + " + reward + " $MOCHI minted (" + costBnb + " BNB -> Treasury). Deploy contract to enable live minting.");
+        return;
+      }
+      if (!account || !activeProvider) {
+        const ok = await connectWallet();
+        if (!ok || !account) return;
+      }
+      try {
+        await ensureNetwork();
+        await refreshChainState(); // re-read live paidPrice() right before sending
+        const totalWeiHex = "0x" + (paidPriceWei * BigInt(paidQty)).toString(16);
+        setStatus("paidStatus", "info", "Confirm transaction in your wallet...");
+        const txHash = await activeProvider.request({
+          method: "eth_sendTransaction",
+          params: [{
+            from: account,
+            to: CONFIG.CONTRACT_ADDRESS,
+            value: totalWeiHex,
+            data: SEL.mintPaid + encodeUint256(paidQty)
+          }]
+        });
+        setTxStatus("paidStatus", "info", "Paid mint submitted. Pending...", txHash);
+        waitForReceipt(txHash, "paidStatus", "Paid mint");
+      } catch (err) {
+        setStatus("paidStatus", "err", friendlyTxError(err));
+      }
+    }
+
+    // =========================================================================
+    // Account menu
+    // =========================================================================
+    function toggleAcctMenu() {
+      const menu = $("acctMenu");
+      if (!account) return;
+      menu.hidden = !menu.hidden;
+      if (!menu.hidden) {
+        $("acctMenuAddr").textContent = account + (activeWalletName ? " · " + activeWalletName : "");
+        $("acctScan").href = CONFIG.EXPLORER_URL.replace(/\/$/, "") + "/address/" + encodeURIComponent(account);
+      }
+    }
+
+    // Wire UI
+    $("connectBtn").addEventListener("click", () => {
+      if (account) toggleAcctMenu();
+      else connectWallet();
+    });
+    $("acctSwitch").addEventListener("click", () => {
+      $("acctMenu").hidden = true;
+      connectWallet(true);
+    });
+    $("acctDisconnect").addEventListener("click", () => resetConnection());
+    $("walletModalClose").addEventListener("click", () => { closeWalletModal(); resolveWaiters(false); });
+    $("walletModal").addEventListener("click", (ev) => {
+      if (ev.target === $("walletModal")) { closeWalletModal(); resolveWaiters(false); }
+    });
+    $("netSwitchBtn").addEventListener("click", async () => {
+      try { await ensureNetwork(); } catch (err) { $("netNoticeText").textContent = friendlyTxError(err); }
+    });
+    $("copyLinkBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(siteUrl());
+        $("copyLinkBtn").textContent = "Copied";
+        setTimeout(() => { $("copyLinkBtn").textContent = "Copy site link"; }, 1500);
+      } catch (e) {
+        $("copyLinkBtn").textContent = "Copy failed";
+      }
+    });
+    document.addEventListener("click", (ev) => {
+      const menu = $("acctMenu");
+      if (!menu.hidden && !ev.target.closest(".connect-wrap")) menu.hidden = true;
+    });
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") { closeWalletModal(); $("acctMenu").hidden = true; resolveWaiters(false); }
+    });
+
+    $("mintFreeBtn").addEventListener("click", handleMintFree);
+    $("mintPaidBtn").addEventListener("click", handleMintPaid);
+    $("qtyMinus").addEventListener("click", () => {
+      if (paidQty > 1) { paidQty -= 1; updatePaidCalculator(); }
+    });
+    $("qtyPlus").addEventListener("click", () => {
+      if (paidQty < CONFIG.MAX_PAID_PER_WALLET) { paidQty += 1; updatePaidCalculator(); }
+    });
+
+    // Auto-connect inside a wallet browser if already authorized (no popup)
+    async function trySilentReconnect() {
+      const wallets = detectWallets();
+      if (wallets.length === 0) return;
+      for (const w of wallets) {
+        try {
+          const accs = await w.provider.request({ method: "eth_accounts" });
+          if (accs && accs.length) {
+            activeProvider = w.provider;
+            activeWalletName = w.name;
+            account = accs[0];
+            attachListeners(activeProvider);
+            updateConnectUI();
+            await checkNetworkNotice();
+            return;
+          }
+        } catch (e) {}
+      }
+    }
+
+    // Init display
+    if (CONFIG.CONTRACT_ADDRESS) {
+      $("modePill").textContent = CONFIG.CHAIN_ID_HEX === "0x38" ? "BSC Mainnet" : "BSC Testnet";
+      $("modePill").className = "pill live";
+      $("cfgNetwork").textContent = CONFIG.CHAIN_NAME;
+      $("cfgNft").textContent = CONFIG.CONTRACT_ADDRESS;
+    } else {
+      $("cfgTreasury").textContent = CONFIG.TREASURY_PREVIEW;
+      $("planTreasury").textContent = shortAddr(CONFIG.TREASURY_PREVIEW);
+      $("planTreasury").title = CONFIG.TREASURY_PREVIEW;
+    }
+    renderPrices();
+    refreshChainState();
+    setTimeout(trySilentReconnect, 300);
+    if (CONFIG.CONTRACT_ADDRESS) setInterval(refreshChainState, 30000);
+
+    // Exposed for testing
+    window.__mochi = { friendlyTxError, detectWallets, resetConnection, getState: () => ({ account, activeWalletName }) };
+  </script>
+</body>
+</html>
