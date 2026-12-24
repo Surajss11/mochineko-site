@@ -826,7 +826,7 @@
       </div>
       <h1>666 Mochi Neko NFTs.<br />Instant $MOCHI in One Tap.</h1>
       <p>
-        Plain, 100% on-chain BNB Chain mint. No broken servers, no hidden fees.
+        Plain, 100% on-chain BNB Chain mint. No broken servers. Free tier costs a 0.0005 BNB anti-bot fee + gas (1 per wallet).
         Every NFT delivers fixed-supply <strong>$MOCHI</strong> tokens in the exact same transaction.
       </p>
 
@@ -840,12 +840,12 @@
           <div class="v">100,000,000</div>
         </div>
         <div class="stat">
-          <div class="k">PancakeSwap LP</div>
+          <div class="k">Planned LP Target</div>
           <div class="v">$500–$1,000*</div>
         </div>
         <div class="stat">
-          <div class="k">Listing Time</div>
-          <div class="v">At 666/666</div>
+          <div class="k">Planned Listing</div>
+          <div class="v">After 666/666</div>
         </div>
       </div>
     </div>
@@ -1158,7 +1158,27 @@
     let demoPaidMinted = 0;
 
     function shortAddr(addr) {
-      return addr ? addr.slice(0, 6) + "..." + addr.slice(-4) : "";
+      const a = normalizeAddr(addr);
+      return a ? a.slice(0, 6) + "..." + a.slice(-4) : "";
+    }
+
+    // Strip CAIP-10 prefixes such as "eip155:56:" that some WalletConnect sessions return
+    function normalizeAddr(a) {
+      if (!a) return a;
+      const s = String(a);
+      const m = s.match(/0x[0-9a-fA-F]{40}/);
+      return m ? m[0] : s;
+    }
+
+    // Accepts "0x38", "56", 56, "eip155:56" -> 56
+    function toChainIdNum(cid) {
+      if (cid === null || cid === undefined) return NaN;
+      if (typeof cid === "number") return cid;
+      if (typeof cid === "bigint") return Number(cid);
+      let s = String(cid).trim().toLowerCase();
+      if (s.startsWith("eip155:")) s = s.split(":")[1] || "";
+      if (s.startsWith("0x")) return parseInt(s, 16);
+      return parseInt(s, 10);
     }
 
     function setStatus(id, type, msg) {
@@ -1282,7 +1302,7 @@
           resetConnection();
           return;
         }
-        account = accounts[0];
+        account = normalizeAddr(accounts[0]);
         updateConnectUI();
         refreshChainState();
       };
@@ -1320,8 +1340,8 @@
       if (!activeProvider || !account) { $("netNotice").hidden = true; return; }
       try {
         const cid = (typeof hint === "string" && hint) ? hint : await activeProvider.request({ method: "eth_chainId" });
-        const wrong = String(cid).toLowerCase() !== CONFIG.CHAIN_ID_HEX.toLowerCase();
-        $("netNoticeText").textContent = "Wrong network. Switch your wallet to " + CONFIG.CHAIN_NAME + ".";
+        const wrong = toChainIdNum(cid) !== 56;
+        $("netNoticeText").textContent = "Wrong network. Switch your wallet to " + CONFIG.CHAIN_NAME + " (Chain ID 56).";
         $("netNotice").hidden = !wrong;
       } catch (e) {
         $("netNotice").hidden = true;
@@ -1332,18 +1352,52 @@
     // Read-only JSON-RPC: wallet provider if connected, else public RPC
     // =========================================================================
     let rpcId = 1;
-    async function rpcRequest(method, params) {
-      if (activeProvider && account) {
-        return activeProvider.request({ method, params });
+    // Read-only calls ALWAYS go to public BSC RPC nodes (never through the wallet / WalletConnect session)
+    const READ_RPC_URLS = [
+      "https://bsc-dataseed.binance.org/",
+      "https://bsc-rpc.publicnode.com",
+      "https://bsc-dataseed.bnbchain.org"
+    ];
+
+    async function fetchJsonWithTimeout(url, body, timeoutMs) {
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
       }
-      const res = await fetch(CONFIG.RPC_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params })
-      });
-      const json = await res.json();
-      if (json.error) throw new Error(json.error.message || "RPC error");
-      return json.result;
+    }
+
+    async function rpcRequest(method, params, timeoutMs) {
+      const ms = timeoutMs || 8000;
+      let lastErr = null;
+      for (const url of READ_RPC_URLS) {
+        try {
+          const json = await fetchJsonWithTimeout(url, { jsonrpc: "2.0", id: rpcId++, method, params }, ms);
+          if (json.error) {
+            const e = new Error(json.error.message || "RPC error");
+            e.code = json.error.code;
+            e.data = json.error.data;
+            const em = (String(e.message) + " " + (typeof e.data === "string" ? e.data : "")).toLowerCase();
+            // A contract revert / funds error is the real answer: do not retry other nodes
+            if (/revert|insufficient funds|out of gas|gas required/.test(em)) throw e;
+            lastErr = e;
+            continue;
+          }
+          return json.result;
+        } catch (err) {
+          if (err instanceof Error && /revert|insufficient funds|out of gas|gas required/.test((err.message + " " + (typeof err.data === "string" ? err.data : "")).toLowerCase())) throw err;
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error("RPC unavailable");
     }
 
     async function ethCall(data) {
@@ -1389,34 +1443,62 @@
       }
     }
 
+    function errCodeOf(err) {
+      if (!err) return undefined;
+      if (err.code !== undefined) return err.code;
+      if (err.data && err.data.originalError && err.data.originalError.code !== undefined) return err.data.originalError.code;
+      if (err.error && err.error.code !== undefined) return err.error.code;
+      return undefined;
+    }
+
     async function ensureNetwork() {
       if (!activeProvider) return false;
       const chainId = await activeProvider.request({ method: "eth_chainId" });
-      if (String(chainId).toLowerCase() === CONFIG.CHAIN_ID_HEX.toLowerCase()) return true;
+      if (toChainIdNum(chainId) === 56) return true;
       try {
         await activeProvider.request({
           method: "wallet_switchEthereumChain",
           params: [{ chainId: CONFIG.CHAIN_ID_HEX }]
         });
       } catch (err) {
-        const code = err && (err.code || (err.data && err.data.originalError && err.data.originalError.code));
-        if (code === 4902 || code === -32603) {
-          await activeProvider.request({
-            method: "wallet_addEthereumChain",
-            params: [{
-              chainId: CONFIG.CHAIN_ID_HEX,
-              chainName: CONFIG.CHAIN_NAME,
-              nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
-              rpcUrls: [CONFIG.RPC_URL],
-              blockExplorerUrls: [CONFIG.EXPLORER_URL]
-            }]
-          });
-        } else {
-          throw err;
+        const code = Number(errCodeOf(err));
+        const t = collectErrorText(err).toLowerCase();
+        if (code === 4001 || /user rejected|user denied|rejected the request/.test(t)) {
+          const e = new Error("Network switch cancelled in wallet.");
+          e.code = 4001;
+          throw e;
+        }
+        if (code === -32601 || /method not supported|unsupported method|not supported|unsupported/.test(t)) {
+          throw new Error("Switch your wallet app to BNB Smart Chain (Chain ID 56) and tap Mint again.");
+        }
+        if (code === 4902 || code === -32603 || /unrecognized chain|not added|4902/.test(t)) {
+          try {
+            await activeProvider.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: CONFIG.CHAIN_ID_HEX,
+                chainName: CONFIG.CHAIN_NAME,
+                nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
+                rpcUrls: [CONFIG.RPC_URL],
+                blockExplorerUrls: [CONFIG.EXPLORER_URL]
+              }]
+            });
+          } catch (addErr) {
+            if (Number(errCodeOf(addErr)) === 4001) {
+              const e = new Error("Network switch cancelled in wallet.");
+              e.code = 4001;
+              throw e;
+            }
+          }
         }
       }
-      await checkNetworkNotice();
-      return true;
+      let nowId = null;
+      try { nowId = await activeProvider.request({ method: "eth_chainId" }); } catch (e) { nowId = null; }
+      if (toChainIdNum(nowId) === 56) {
+        await checkNetworkNotice();
+        return true;
+      }
+      throw new Error("Wrong network. Switch your wallet to BNB Smart Chain (Chain ID 56).");
     }
 
     // =========================================================================
@@ -1622,7 +1704,7 @@
         detachListeners();
         activeProvider = w.provider;
         activeWalletName = w.name;
-        account = accounts[0];
+        account = normalizeAddr(accounts[0]);
         attachListeners(activeProvider);
         updateConnectUI();
         closeWalletModal();
@@ -1674,17 +1756,27 @@
     function friendlyTxError(err) {
       const t = collectErrorText(err);
       const l = t.toLowerCase();
-      if (/code:4001/.test(l) || /user rejected|user denied|rejected the request|cancell?ed by user/.test(l)) return "Transaction cancelled in wallet.";
+      if (/code:4001/.test(l) || /user rejected|user denied|rejected the request|cancell?ed by user|switch cancelled/.test(l)) return "Transaction cancelled in wallet.";
       if (/insufficient funds|insufficient balance|exceeds balance/.test(l)) return "Not enough BNB for mint + network gas.";
       if (/free limit reached/.test(l)) return "This wallet already claimed its 1 Free NFT.";
       if (/wallet limit exceeded/.test(l)) return "Max 10 Paid NFTs per wallet reached.";
       if (/sold out|exceeds paid supply/.test(l)) return "This mint tier is sold out.";
       if (/incorrect free fee|incorrect bnb sent/.test(l)) return "Mint price changed just now — please tap again for the live price.";
       if (/eoa only/.test(l)) return "Please mint from a normal wallet, not a smart contract.";
-      if (/wrong network|chain/.test(l) && /mismatch|unsupported/.test(l)) return "Wrong network. Switch your wallet to " + CONFIG.CHAIN_NAME + ".";
-      return "Transaction failed. Please try again.";
+      if (/switch your wallet app to bnb smart chain/.test(l)) return "Switch your wallet app to BNB Smart Chain (Chain ID 56) and try again.";
+      if (/wrong network/.test(l) || (/chain/.test(l) && /mismatch|unsupported/.test(l))) return "Wrong network. Switch your wallet to " + CONFIG.CHAIN_NAME + " (Chain ID 56).";
+      if (/session|no matching key|disconnected|session topic/.test(l)) return "Wallet session expired. Disconnect and reconnect your wallet.";
+      if (/code:-32601/.test(l) || /method not supported|unsupported method|not supported/.test(l)) return "Switch your wallet app to BNB Smart Chain (Chain ID 56) and try again.";
+      if (/timed? ?out|timeout|aborted|failed to fetch|network ?error|rpc unavailable|rate limit|limit exceeded/.test(l)) return "Network or RPC timed out. Please check your connection and try again.";
+      try { console.error("[MochiMint]", err); } catch (e) {}
+      let d = t
+        .replace(/https?:\/\/\S+/gi, "")
+        .replace(/0x[0-9a-fA-F]{40,}/g, "")
+        .replace(/\s+/g, " ")
+        .replace(/^[\s|:]+|[\s|:]+$/g, "");
+      if (d.length > 100) d = d.slice(0, 100) + "...";
+      return "Transaction failed" + (d ? " (" + d + ")" : "") + ". Please try again.";
     }
-
     async function waitForReceipt(hash, statusId, label) {
       for (let i = 0; i < 20; i++) {
         await new Promise((r) => setTimeout(r, 3000));
@@ -1719,6 +1811,81 @@
       }
     }
 
+    // Non-blocking live fee/price refresh (public RPC, 2.5s cap). Never aborts the mint.
+    async function refreshFeesQuick() {
+      try {
+        const [ffHex, ppHex] = await Promise.all([
+          rpcRequest("eth_call", [{ to: CONFIG.CONTRACT_ADDRESS, data: SEL.freeFee }, "latest"], 2500),
+          rpcRequest("eth_call", [{ to: CONFIG.CONTRACT_ADDRESS, data: SEL.paidPrice }, "latest"], 2500)
+        ]);
+        if (ffHex && ffHex !== "0x") freeFeeWei = BigInt(ffHex);
+        if (ppHex && ppHex !== "0x") paidPriceWei = BigInt(ppHex);
+        renderPrices();
+      } catch (e) {}
+    }
+
+    function isRevertReason(err) {
+      const l = collectErrorText(err).toLowerCase();
+      return /free limit reached|wallet limit exceeded|sold out|exceeds paid supply|incorrect free fee|incorrect bnb sent|eoa only|insufficient funds/.test(l);
+    }
+
+    // Pre-flight via public RPC. Returns { ok:false } if the mint must stop, else { ok:true, gas }.
+    async function preflightMint(statusId, valueWei, data, checkEoa) {
+      const from = normalizeAddr(account);
+      if (!/^0x[0-9a-fA-F]{40}$/.test(String(from || ""))) return { ok: true, gas: null };
+
+      if (checkEoa) {
+        try {
+          const code = await rpcRequest("eth_getCode", [from, "latest"], 2500);
+          if (code && code !== "0x" && code !== "0x0") {
+            setStatus(statusId, "err", "This wallet uses smart-account code, so Free Mint (EOA only) won't pass. Paid Mint supports smart wallets, or try a standard EOA wallet.");
+            return { ok: false };
+          }
+        } catch (e) {}
+      }
+
+      let estGas = null;
+      try {
+        const est = await rpcRequest("eth_estimateGas", [{
+          from: from,
+          to: CONFIG.CONTRACT_ADDRESS,
+          value: "0x" + valueWei.toString(16),
+          data: data
+        }], 4000);
+        if (est) estGas = BigInt(est);
+      } catch (err) {
+        if (isRevertReason(err)) {
+          setStatus(statusId, "err", friendlyTxError(err));
+          return { ok: false };
+        }
+        // Non-revert network problem: let the wallet estimate gas itself
+      }
+
+      let gasHex = null;
+      let gasUnits = 250000n; // conservative fallback for the balance check only
+      if (estGas !== null && estGas > 0n) {
+        gasUnits = BigInt(Math.ceil(Number(estGas) * 1.25));
+        gasHex = "0x" + gasUnits.toString(16);
+      }
+
+      try {
+        const [balHex, gpHex] = await Promise.all([
+          rpcRequest("eth_getBalance", [from, "latest"], 2500),
+          rpcRequest("eth_gasPrice", [], 2500)
+        ]);
+        if (balHex && gpHex) {
+          const bal = BigInt(balHex);
+          const needed = valueWei + gasUnits * BigInt(gpHex);
+          if (bal < needed) {
+            setStatus(statusId, "err", "Not enough BNB on BSC Mainnet. Need ~" + weiToBnb(needed) + " BNB (mint + gas), wallet has " + weiToBnb(bal) + " BNB.");
+            return { ok: false };
+          }
+        }
+      } catch (e) {}
+
+      return { ok: true, gas: gasHex };
+    }
+
     async function handleMintFree() {
       if (!CONFIG.CONTRACT_ADDRESS) {
         if (demoFreeMinted >= CONFIG.MAX_FREE) {
@@ -1736,16 +1903,20 @@
       }
       try {
         await ensureNetwork();
-        await refreshChainState(); // re-read live freeFee() right before sending
+        await refreshFeesQuick(); // re-read live freeFee() right before sending (non-blocking)
+        const pre = await preflightMint("freeStatus", freeFeeWei, SEL.mintFree, true);
+        if (!pre.ok) return;
         setStatus("freeStatus", "info", "Confirm " + weiToBnb(freeFeeWei) + " BNB transaction in your wallet...");
+        const txParams = {
+          from: normalizeAddr(account),
+          to: CONFIG.CONTRACT_ADDRESS,
+          value: "0x" + freeFeeWei.toString(16),
+          data: SEL.mintFree
+        };
+        if (pre.gas) txParams.gas = pre.gas;
         const txHash = await activeProvider.request({
           method: "eth_sendTransaction",
-          params: [{
-            from: account,
-            to: CONFIG.CONTRACT_ADDRESS,
-            value: "0x" + freeFeeWei.toString(16),
-            data: SEL.mintFree
-          }]
+          params: [txParams]
         });
         setTxStatus("freeStatus", "info", "Free mint submitted. Pending...", txHash);
         waitForReceipt(txHash, "freeStatus", "Free mint");
@@ -1773,17 +1944,22 @@
       }
       try {
         await ensureNetwork();
-        await refreshChainState(); // re-read live paidPrice() right before sending
-        const totalWeiHex = "0x" + (paidPriceWei * BigInt(paidQty)).toString(16);
+        await refreshFeesQuick(); // re-read live paidPrice() right before sending (non-blocking)
+        const data = SEL.mintPaid + encodeUint256(paidQty);
+        const totalWei = paidPriceWei * BigInt(paidQty);
+        const pre = await preflightMint("paidStatus", totalWei, data, false);
+        if (!pre.ok) return;
         setStatus("paidStatus", "info", "Confirm transaction in your wallet...");
+        const txParams = {
+          from: normalizeAddr(account),
+          to: CONFIG.CONTRACT_ADDRESS,
+          value: "0x" + totalWei.toString(16),
+          data: data
+        };
+        if (pre.gas) txParams.gas = pre.gas;
         const txHash = await activeProvider.request({
           method: "eth_sendTransaction",
-          params: [{
-            from: account,
-            to: CONFIG.CONTRACT_ADDRESS,
-            value: totalWeiHex,
-            data: SEL.mintPaid + encodeUint256(paidQty)
-          }]
+          params: [txParams]
         });
         setTxStatus("paidStatus", "info", "Paid mint submitted. Pending...", txHash);
         waitForReceipt(txHash, "paidStatus", "Paid mint");
@@ -1838,7 +2014,7 @@
         detachListeners();
         activeProvider = p;
         activeWalletName = "WalletConnect";
-        account = addr;
+        account = normalizeAddr(addr);
         attachListeners(p);
         updateConnectUI();
         closeWalletModal();
@@ -1897,7 +2073,7 @@
           if (accs && accs.length) {
             activeProvider = w.provider;
             activeWalletName = w.name;
-            account = accs[0];
+            account = normalizeAddr(accs[0]);
             attachListeners(activeProvider);
             updateConnectUI();
             await checkNetworkNotice();
@@ -1947,6 +2123,6 @@
     window.__mochi = { friendlyTxError, detectWallets, resetConnection, getState: () => ({ account, activeWalletName }) };
   </script>
   <!-- Official WalletConnect v2 (Reown) — self-hosted bundle, deferred so it never blocks rendering -->
-  <script src="./walletconnect.js" defer></script>
+  <script src="./walletconnect.js?v=2" defer></script>
 </body>
 </html>
