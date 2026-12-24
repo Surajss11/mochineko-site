@@ -1251,6 +1251,8 @@
 
       const binance = safeGet(() => window.binancew3w && window.binancew3w.ethereum);
       add(binance, "Binance Web3 Wallet", "", "com.binance");
+      const binanceLegacy = safeGet(() => window.BinanceChain);
+      add(binanceLegacy, "Binance Wallet", "", "com.binance");
       const okx = safeGet(() => window.okxwallet);
       add(okx, "OKX Wallet", "", "com.okex.wallet");
       const trust = safeGet(() => window.trustwallet && (window.trustwallet.ethereum || window.trustwallet));
@@ -1451,10 +1453,54 @@
       return undefined;
     }
 
+    function shortErrDetail(err) {
+      let d = collectErrorText(err)
+        .replace(/https?:\/\/\S+/gi, "")
+        .replace(/0x[0-9a-fA-F]{40,}/g, "")
+        .replace(/\s+/g, " ")
+        .replace(/^[\s|:]+|[\s|:]+$/g, "");
+      if (d.length > 90) d = d.slice(0, 90) + "...";
+      return d;
+    }
+
+    async function readProviderChainId(provider) {
+      if (!provider) return NaN;
+      try {
+        const cid = await provider.request({ method: "eth_chainId" });
+        const n = toChainIdNum(cid);
+        if (Number.isFinite(n)) return n;
+      } catch (e) {}
+      return toChainIdNum(provider.chainId);
+    }
+
     async function ensureNetwork() {
       if (!activeProvider) return false;
-      const chainId = await activeProvider.request({ method: "eth_chainId" });
-      if (toChainIdNum(chainId) === 56) return true;
+      const isWC = !!(activeProvider.isWalletConnect || activeProvider === wcProvider);
+      let wcHas56 = true;
+      let wcCanSwitch = true;
+      if (isWC && activeProvider.session && activeProvider.session.namespaces && activeProvider.session.namespaces.eip155) {
+        const ns = activeProvider.session.namespaces.eip155;
+        const methods = Array.isArray(ns.methods) ? ns.methods : [];
+        const chains = Array.isArray(ns.chains) ? ns.chains : [];
+        const accts = Array.isArray(ns.accounts) ? ns.accounts : [];
+        if (methods.length > 0 && !methods.includes("eth_sendTransaction")) {
+          try { if (window.MochiWalletConnect) await window.MochiWalletConnect.disconnect(); } catch (e) {}
+          resetConnection();
+          throw new Error("Old wallet session lacked transaction permission and was cleared. Tap Connect Wallet to reconnect on BNB Smart Chain (56).");
+        }
+        wcHas56 = chains.includes("eip155:56") || accts.some((a) => typeof a === "string" && a.startsWith("eip155:56:"));
+        wcCanSwitch = methods.includes("wallet_switchEthereumChain");
+      }
+
+      const curNum = await readProviderChainId(activeProvider);
+      if (curNum === 56) return true;
+
+      if (isWC && !wcHas56 && !wcCanSwitch) {
+        const shown = Number.isFinite(curNum) ? curNum : "unknown";
+        throw new Error("Connected wallet session (Chain ID " + shown + ") did not approve BNB Smart Chain (56). Disconnect and reconnect your wallet on BNB Smart Chain.");
+      }
+
+      let switchDetail = "";
       try {
         await activeProvider.request({
           method: "wallet_switchEthereumChain",
@@ -1463,13 +1509,11 @@
       } catch (err) {
         const code = Number(errCodeOf(err));
         const t = collectErrorText(err).toLowerCase();
+        switchDetail = shortErrDetail(err);
         if (code === 4001 || /user rejected|user denied|rejected the request/.test(t)) {
           const e = new Error("Network switch cancelled in wallet.");
           e.code = 4001;
           throw e;
-        }
-        if (code === -32601 || /method not supported|unsupported method|not supported|unsupported/.test(t)) {
-          throw new Error("Switch your wallet app to BNB Smart Chain (Chain ID 56) and tap Mint again.");
         }
         if (code === 4902 || code === -32603 || /unrecognized chain|not added|4902/.test(t)) {
           try {
@@ -1483,22 +1527,29 @@
                 blockExplorerUrls: [CONFIG.EXPLORER_URL]
               }]
             });
+            try {
+              await activeProvider.request({
+                method: "wallet_switchEthereumChain",
+                params: [{ chainId: CONFIG.CHAIN_ID_HEX }]
+              });
+            } catch (e2) {}
           } catch (addErr) {
             if (Number(errCodeOf(addErr)) === 4001) {
               const e = new Error("Network switch cancelled in wallet.");
               e.code = 4001;
               throw e;
             }
+            switchDetail = shortErrDetail(addErr) || switchDetail;
           }
         }
       }
-      let nowId = null;
-      try { nowId = await activeProvider.request({ method: "eth_chainId" }); } catch (e) { nowId = null; }
-      if (toChainIdNum(nowId) === 56) {
+      const nowNum = await readProviderChainId(activeProvider);
+      if (nowNum === 56) {
         await checkNetworkNotice();
         return true;
       }
-      throw new Error("Wrong network. Switch your wallet to BNB Smart Chain (Chain ID 56).");
+      const detected = Number.isFinite(nowNum) ? nowNum : (Number.isFinite(curNum) ? curNum : "unknown");
+      throw new Error("Wallet is on Chain ID " + detected + ", not BNB Smart Chain (56). Switch to BNB Smart Chain in your wallet app and try again" + (switchDetail ? " (" + switchDetail + ")" : "") + ".");
     }
 
     // =========================================================================
@@ -1763,10 +1814,14 @@
       if (/sold out|exceeds paid supply/.test(l)) return "This mint tier is sold out.";
       if (/incorrect free fee|incorrect bnb sent/.test(l)) return "Mint price changed just now — please tap again for the live price.";
       if (/eoa only/.test(l)) return "Please mint from a normal wallet, not a smart contract.";
-      if (/switch your wallet app to bnb smart chain/.test(l)) return "Switch your wallet app to BNB Smart Chain (Chain ID 56) and try again.";
+      if (/old wallet session lacked transaction permission|connected wallet session \(chain id|wallet is on chain id/.test(l)) return err && err.message ? err.message : t;
+      if (/switch your wallet app to bnb smart chain/.test(l)) return err && err.message ? err.message : "Switch your wallet app to BNB Smart Chain (Chain ID 56) and try again.";
       if (/wrong network/.test(l) || (/chain/.test(l) && /mismatch|unsupported/.test(l))) return "Wrong network. Switch your wallet to " + CONFIG.CHAIN_NAME + " (Chain ID 56).";
       if (/session|no matching key|disconnected|session topic/.test(l)) return "Wallet session expired. Disconnect and reconnect your wallet.";
-      if (/code:-32601/.test(l) || /method not supported|unsupported method|not supported/.test(l)) return "Switch your wallet app to BNB Smart Chain (Chain ID 56) and try again.";
+      if (/code:-32601/.test(l) || /method not supported|unsupported method/.test(l)) {
+        const d = shortErrDetail(err);
+        return "Wallet rejected the transaction request" + (d ? " (" + d + ")" : "") + ". Disconnect and reconnect your wallet, then try again.";
+      }
       if (/timed? ?out|timeout|aborted|failed to fetch|network ?error|rpc unavailable|rate limit|limit exceeded/.test(l)) return "Network or RPC timed out. Please check your connection and try again.";
       try { console.error("[MochiMint]", err); } catch (e) {}
       let d = t
@@ -2123,6 +2178,6 @@
     window.__mochi = { friendlyTxError, detectWallets, resetConnection, getState: () => ({ account, activeWalletName }) };
   </script>
   <!-- Official WalletConnect v2 (Reown) — self-hosted bundle, deferred so it never blocks rendering -->
-  <script src="./walletconnect.js?v=2" defer></script>
+  <script src="./walletconnect.js?v=3" defer></script>
 </body>
 </html>
