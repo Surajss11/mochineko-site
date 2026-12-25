@@ -7,6 +7,7 @@
   <meta name="description" content="666 Mochi Neko collectibles on BNB Chain. Low-fee direct on-chain mint with instant $MOCHI token delivery in the same transaction." />
   <meta name="theme-color" content="#0b0e14" />
   <link rel="canonical" href="https://mochineko.online/" />
+  <link rel="preconnect" href="https://bsc-rpc.publicnode.com" crossorigin />
 
   <!-- Icons -->
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -1143,7 +1144,7 @@
       const paidStr = weiToBnb(paidPriceWei);
       $("freePriceBig").textContent = freeFeeWei === 0n ? "0 BNB (gas only)" : freeStr + " BNB";
       $("freePriceUsd").textContent = freeFeeWei === 0n ? "network gas only" : "≈ $" + weiToUsd(freeFeeWei) + " fee*";
-      $("mintFreeBtn").textContent = freeFeeWei === 0n ? "Free Mint · Gas only" : "Free Mint · " + freeStr + " BNB";
+      if (!mintBusy) $("mintFreeBtn").textContent = freeFeeWei === 0n ? "Free Mint · Gas only" : "Free Mint · " + freeStr + " BNB";
       if ($("planFreeFee")) $("planFreeFee").textContent = freeFeeWei === 0n ? "0 BNB (gas only)" : freeStr + " BNB";
       if ($("planPaidPrice")) $("planPaidPrice").textContent = paidStr + " BNB";
       $("paidPriceBig").textContent = paidStr + " BNB";
@@ -1218,7 +1219,7 @@
       $("qtyNum").textContent = String(paidQty);
       $("qtySummary").textContent = reward + " $MOCHI";
       $("paidRewardOut").textContent = reward + " $MOCHI";
-      $("mintPaidBtn").textContent = paidQty > 1 ? "Paid Mint ×" + paidQty + " · " + costBnb + " BNB" : "Paid Mint · " + costBnb + " BNB";
+      if (!mintBusy) $("mintPaidBtn").textContent = paidQty > 1 ? "Paid Mint ×" + paidQty + " · " + costBnb + " BNB" : "Paid Mint · " + costBnb + " BNB";
     }
 
     function encodeUint256(n) {
@@ -1356,10 +1357,11 @@
     let rpcId = 1;
     // Read-only calls ALWAYS go to public BSC RPC nodes (never through the wallet / WalletConnect session)
     const READ_RPC_URLS = [
-      "https://bsc-dataseed.binance.org/",
       "https://bsc-rpc.publicnode.com",
-      "https://bsc-dataseed.bnbchain.org"
+      "https://bsc-dataseed.bnbchain.org",
+      "https://bsc-dataseed.binance.org/"
     ];
+    const RPC_HEDGE_MS = 900; // if a read node is slow, start the next one in parallel instead of waiting
 
     async function fetchJsonWithTimeout(url, body, timeoutMs) {
       const ctrl = typeof AbortController === "function" ? new AbortController() : null;
@@ -1377,29 +1379,57 @@
       }
     }
 
+    function isDefinitiveRpcError(err) {
+      const em = (String((err && err.message) || "") + " " + (typeof (err && err.data) === "string" ? err.data : "")).toLowerCase();
+      // A contract revert / funds error is the real answer: do not retry other nodes
+      return /revert|insufficient funds|out of gas|gas required/.test(em);
+    }
+
     async function rpcRequest(method, params, timeoutMs) {
       const ms = timeoutMs || 8000;
-      let lastErr = null;
-      for (const url of READ_RPC_URLS) {
-        try {
-          const json = await fetchJsonWithTimeout(url, { jsonrpc: "2.0", id: rpcId++, method, params }, ms);
-          if (json.error) {
-            const e = new Error(json.error.message || "RPC error");
-            e.code = json.error.code;
-            e.data = json.error.data;
-            const em = (String(e.message) + " " + (typeof e.data === "string" ? e.data : "")).toLowerCase();
-            // A contract revert / funds error is the real answer: do not retry other nodes
-            if (/revert|insufficient funds|out of gas|gas required/.test(em)) throw e;
-            lastErr = e;
-            continue;
-          }
-          return json.result;
-        } catch (err) {
-          if (err instanceof Error && /revert|insufficient funds|out of gas|gas required/.test((err.message + " " + (typeof err.data === "string" ? err.data : "")).toLowerCase())) throw err;
-          lastErr = err;
-        }
-      }
-      throw lastErr || new Error("RPC unavailable");
+      // Hedged failover: nodes are tried in READ_RPC_URLS order, but if the current node has not
+      // answered within RPC_HEDGE_MS (or fails), the next node starts in parallel. First good answer wins.
+      return new Promise((resolve, reject) => {
+        let next = 0;
+        let pending = 0;
+        let done = false;
+        let lastErr = null;
+        const timers = [];
+        const finish = (fn, val) => {
+          if (done) return;
+          done = true;
+          timers.forEach((t) => clearTimeout(t));
+          fn(val);
+        };
+        const startNext = () => {
+          if (done || next >= READ_RPC_URLS.length) return;
+          const url = READ_RPC_URLS[next++];
+          pending++;
+          if (next < READ_RPC_URLS.length) timers.push(setTimeout(startNext, RPC_HEDGE_MS));
+          fetchJsonWithTimeout(url, { jsonrpc: "2.0", id: rpcId++, method, params }, ms).then((json) => {
+            if (json && json.error) {
+              const e = new Error(json.error.message || "RPC error");
+              e.code = json.error.code;
+              e.data = json.error.data;
+              throw e;
+            }
+            if (!json || json.result === undefined) throw new Error("Empty RPC response");
+            pending--;
+            finish(resolve, json.result);
+          }).catch((err) => {
+            pending--;
+            if (done) return;
+            if (err instanceof Error && isDefinitiveRpcError(err)) {
+              finish(reject, err);
+              return;
+            }
+            lastErr = err;
+            startNext();
+            if (pending === 0 && next >= READ_RPC_URLS.length) finish(reject, lastErr || new Error("RPC unavailable"));
+          });
+        };
+        startNext();
+      });
     }
 
     async function ethCall(data) {
@@ -1833,8 +1863,8 @@
       return "Transaction failed" + (d ? " (" + d + ")" : "") + ". Please try again.";
     }
     async function waitForReceipt(hash, statusId, label) {
-      for (let i = 0; i < 20; i++) {
-        await new Promise((r) => setTimeout(r, 3000));
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
         try {
           const rc = await rpcRequest("eth_getTransactionReceipt", [hash]);
           if (rc) {
@@ -1884,33 +1914,53 @@
       return /free limit reached|wallet limit exceeded|sold out|exceeds paid supply|incorrect free fee|incorrect bnb sent|eoa only|insufficient funds/.test(l);
     }
 
-    // Pre-flight via public RPC. Returns { ok:false } if the mint must stop, else { ok:true, gas }.
-    async function preflightMint(statusId, valueWei, data, checkEoa) {
+    // Pre-flight via public RPC. Returns { ok:false } if the mint must stop, else { ok:true, gas, valueWei }.
+    // All reads (live fee/price, EOA code check, gas estimate, balance, gas price) run in ONE parallel batch.
+    // valueWei is computed from the live fee/price; if the owner changed prices since the last page read,
+    // the gas estimate is re-run once with the updated value.
+    async function preflightMint(statusId, getValueWei, data, checkEoa) {
       const from = normalizeAddr(account);
-      if (!/^0x[0-9a-fA-F]{40}$/.test(String(from || ""))) return { ok: true, gas: null };
+      const validFrom = /^0x[0-9a-fA-F]{40}$/.test(String(from || ""));
+      const valueBefore = getValueWei();
+      const soft = (pr) => pr.then((v) => ({ ok: true, v }), (e) => ({ ok: false, e }));
 
-      if (checkEoa) {
-        try {
-          const code = await rpcRequest("eth_getCode", [from, "latest"], 2500);
-          if (code && code !== "0x" && code !== "0x0") {
-            setStatus(statusId, "err", "This wallet uses smart-account code, so Free Mint (EOA only) won't pass. Paid Mint supports smart wallets, or try a standard EOA wallet.");
-            return { ok: false };
-          }
-        } catch (e) {}
+      const estimate = (v) => rpcRequest("eth_estimateGas", [{
+        from: from,
+        to: CONFIG.CONTRACT_ADDRESS,
+        value: "0x" + v.toString(16),
+        data: data
+      }], 4000);
+
+      const batch = await Promise.all([
+        refreshFeesQuick(),
+        (checkEoa && validFrom) ? soft(rpcRequest("eth_getCode", [from, "latest"], 2500)) : Promise.resolve(null),
+        validFrom ? soft(estimate(valueBefore)) : Promise.resolve(null),
+        validFrom ? soft(rpcRequest("eth_getBalance", [from, "latest"], 2500)) : Promise.resolve(null),
+        validFrom ? soft(rpcRequest("eth_gasPrice", [], 2500)) : Promise.resolve(null)
+      ]);
+      if (!validFrom) return { ok: true, gas: null, valueWei: getValueWei() };
+
+      const codeRes = batch[1];
+      if (checkEoa && codeRes && codeRes.ok) {
+        const code = codeRes.v;
+        if (code && code !== "0x" && code !== "0x0") {
+          setStatus(statusId, "err", "This wallet uses smart-account code, so Free Mint (EOA only) won't pass. Paid Mint supports smart wallets, or try a standard EOA wallet.");
+          return { ok: false };
+        }
+      }
+
+      const valueWei = getValueWei();
+      let estRes = batch[2];
+      if (valueWei !== valueBefore) {
+        estRes = await soft(estimate(valueWei));
       }
 
       let estGas = null;
-      try {
-        const est = await rpcRequest("eth_estimateGas", [{
-          from: from,
-          to: CONFIG.CONTRACT_ADDRESS,
-          value: "0x" + valueWei.toString(16),
-          data: data
-        }], 4000);
-        if (est) estGas = BigInt(est);
-      } catch (err) {
-        if (isRevertReason(err)) {
-          setStatus(statusId, "err", friendlyTxError(err));
+      if (estRes && estRes.ok) {
+        if (estRes.v) estGas = BigInt(estRes.v);
+      } else if (estRes && !estRes.ok) {
+        if (isRevertReason(estRes.e)) {
+          setStatus(statusId, "err", friendlyTxError(estRes.e));
           return { ok: false };
         }
         // Non-revert network problem: let the wallet estimate gas itself
@@ -1923,25 +1973,50 @@
         gasHex = "0x" + gasUnits.toString(16);
       }
 
-      try {
-        const [balHex, gpHex] = await Promise.all([
-          rpcRequest("eth_getBalance", [from, "latest"], 2500),
-          rpcRequest("eth_gasPrice", [], 2500)
-        ]);
-        if (balHex && gpHex) {
-          const bal = BigInt(balHex);
-          const needed = valueWei + gasUnits * BigInt(gpHex);
-          if (bal < needed) {
-            setStatus(statusId, "err", "Not enough BNB on BSC Mainnet. Need ~" + weiToBnb(needed) + " BNB (mint + gas), wallet has " + weiToBnb(bal) + " BNB.");
-            return { ok: false };
-          }
+      const balRes = batch[3];
+      const gpRes = batch[4];
+      if (balRes && gpRes && balRes.ok && gpRes.ok && balRes.v && gpRes.v) {
+        const bal = BigInt(balRes.v);
+        const needed = valueWei + gasUnits * BigInt(gpRes.v);
+        if (bal < needed) {
+          setStatus(statusId, "err", "Not enough BNB on BSC Mainnet. Need ~" + weiToBnb(needed) + " BNB (mint + gas), wallet has " + weiToBnb(bal) + " BNB.");
+          return { ok: false };
         }
-      } catch (e) {}
+      }
 
-      return { ok: true, gas: gasHex };
+      return { ok: true, gas: gasHex, valueWei: valueWei };
+    }
+
+    // =========================================================================
+    // Mint button state: instant feedback + double-tap guard
+    // =========================================================================
+    let mintBusy = false;
+
+    function setMintButtonsBusy(activeId, text) {
+      mintBusy = true;
+      $("mintFreeBtn").disabled = true;
+      $("mintPaidBtn").disabled = true;
+      if (activeId) $(activeId).textContent = text;
+    }
+
+    function releaseMintButtons() {
+      mintBusy = false;
+      $("mintFreeBtn").disabled = false;
+      $("mintPaidBtn").disabled = false;
+      renderPrices(); // restores the original labels (and current paid quantity)
     }
 
     async function handleMintFree() {
+      if (mintBusy) return;
+      setMintButtonsBusy("mintFreeBtn", "Preparing...");
+      try {
+        await runMintFree();
+      } finally {
+        releaseMintButtons();
+      }
+    }
+
+    async function runMintFree() {
       if (!CONFIG.CONTRACT_ADDRESS) {
         if (demoFreeMinted >= CONFIG.MAX_FREE) {
           setStatus("freeStatus", "err", "Preview: Free tier sold out.");
@@ -1958,14 +2033,16 @@
       }
       try {
         await ensureNetwork();
-        await refreshFeesQuick(); // re-read live freeFee() right before sending (non-blocking)
-        const pre = await preflightMint("freeStatus", freeFeeWei, SEL.mintFree, true);
+        // Live freeFee() re-read, EOA check, gas estimate, balance and gas price in one parallel batch
+        const pre = await preflightMint("freeStatus", () => freeFeeWei, SEL.mintFree, true);
         if (!pre.ok) return;
-        setStatus("freeStatus", "info", "Confirm " + weiToBnb(freeFeeWei) + " BNB transaction in your wallet...");
+        const valueWei = pre.valueWei;
+        $("mintFreeBtn").textContent = "Confirm in wallet...";
+        setStatus("freeStatus", "info", "Confirm " + weiToBnb(valueWei) + " BNB transaction in your wallet...");
         const txParams = {
           from: normalizeAddr(account),
           to: CONFIG.CONTRACT_ADDRESS,
-          value: "0x" + freeFeeWei.toString(16),
+          value: "0x" + valueWei.toString(16),
           data: SEL.mintFree
         };
         if (pre.gas) txParams.gas = pre.gas;
@@ -1981,6 +2058,16 @@
     }
 
     async function handleMintPaid() {
+      if (mintBusy) return;
+      setMintButtonsBusy("mintPaidBtn", "Preparing...");
+      try {
+        await runMintPaid();
+      } finally {
+        releaseMintButtons();
+      }
+    }
+
+    async function runMintPaid() {
       if (!CONFIG.CONTRACT_ADDRESS) {
         if (demoPaidMinted + paidQty > CONFIG.MAX_PAID) {
           setStatus("paidStatus", "err", "Preview: Not enough paid supply left.");
@@ -1999,11 +2086,13 @@
       }
       try {
         await ensureNetwork();
-        await refreshFeesQuick(); // re-read live paidPrice() right before sending (non-blocking)
-        const data = SEL.mintPaid + encodeUint256(paidQty);
-        const totalWei = paidPriceWei * BigInt(paidQty);
-        const pre = await preflightMint("paidStatus", totalWei, data, false);
+        const qty = paidQty;
+        const data = SEL.mintPaid + encodeUint256(qty);
+        // Live paidPrice() re-read, gas estimate, balance and gas price in one parallel batch
+        const pre = await preflightMint("paidStatus", () => paidPriceWei * BigInt(qty), data, false);
         if (!pre.ok) return;
+        const totalWei = pre.valueWei;
+        $("mintPaidBtn").textContent = "Confirm in wallet...";
         setStatus("paidStatus", "info", "Confirm transaction in your wallet...");
         const txParams = {
           from: normalizeAddr(account),
@@ -2084,6 +2173,10 @@
     window.addEventListener("mochi-wc:disconnected", () => {
       if (activeProvider && activeProvider === wcProvider) resetConnection();
       wcProvider = null;
+    });
+    // Closing the WalletConnect modal without connecting must release a mint that is waiting for connection
+    window.addEventListener("mochi-wc:cancelled", () => {
+      if (!account) resolveWaiters(false);
     });
     $("walletModalClose").addEventListener("click", () => { closeWalletModal(); resolveWaiters(false); });
     $("walletModal").addEventListener("click", (ev) => {
