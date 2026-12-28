@@ -827,7 +827,7 @@
       </div>
       <h1>666 Mochi Neko NFTs.<br />Instant $MOCHI in One Tap.</h1>
       <p>
-        Plain, 100% on-chain BNB Chain mint. No broken servers. Free tier is now gas only (0 BNB mint fee, 1 per wallet).
+        Plain, 100% on-chain BNB Chain mint. No broken servers. Free tier has a small 0.0009 BNB anti-bot fee (1 per wallet).
         Every NFT delivers fixed-supply <strong>$MOCHI</strong> tokens in the exact same transaction.
       </p>
 
@@ -860,14 +860,14 @@
           <span class="tag">100 NFTs</span>
         </div>
         <div class="price-row">
-          <span id="freePriceBig" class="price-big">0 BNB (gas only)</span>
+          <span id="freePriceBig" class="price-big">0.0009 BNB</span>
           <span id="freePriceUsd" class="price-usd">≈ $0.23 fee*</span>
         </div>
         <ul class="mint-lines">
           <li><span>You get</span><strong>50,000 $MOCHI</strong></li>
           <li><span>Limit</span><strong>1 per wallet</strong></li>
         </ul>
-        <button id="mintFreeBtn" class="btn btn-secondary mint-action" type="button">Free Mint · Gas only</button>
+        <button id="mintFreeBtn" class="btn btn-secondary mint-action" type="button">Free Mint · 0.0009 BNB</button>
         <div id="freeStatus" class="status-msg"></div>
       </div>
 
@@ -905,7 +905,7 @@
         <li><span class="lbl">Total NFTs</span><span class="val">666 (100 Free, 566 Paid)</span></li>
         <li><span class="lbl">$MOCHI Supply</span><span class="val">100,000,000 fixed forever. No extra minting, no tax.</span></li>
         <li><span class="lbl">Tokens on Mint</span><span class="val">50,000 $MOCHI per Free NFT, 100,000 $MOCHI per Paid NFT. Sent to your wallet automatically in the same transaction.</span></li>
-        <li><span class="lbl">Mint Price</span><span class="val">Free Mint <span id="planFreeFee">0 BNB (gas only)</span> · Paid Mint <span id="planPaidPrice">0.002 BNB</span> each.</span></li>
+        <li><span class="lbl">Mint Price</span><span class="val">Free Mint <span id="planFreeFee">0.0009 BNB</span> · Paid Mint <span id="planPaidPrice">0.002 BNB</span> each.</span></li>
         <li><span class="lbl">When Token Lists</span><span class="val">Right after all 666/666 NFTs are minted, the owner will add liquidity and list $MOCHI on PancakeSwap V2. This is done manually by the owner, not locked by the contract.</span></li>
         <li><span class="lbl">Planned Liquidity</span><span class="val">$500–$1,000 in BNB + 38,400,000 $MOCHI (38.4%) on PancakeSwap V2.</span></li>
         <li><span class="lbl">Where Mint Money Goes</span><span class="val">100% of Free and Paid mint BNB goes directly to the public owner wallet <span id="planTreasury" class="mono">0xEc7c...7704</span>.</span></li>
@@ -1040,7 +1040,7 @@
           <li><span>$MOCHI Token</span><span id="cfgToken" class="mono"><a href="https://bscscan.com/token/0x950761080035c124C80c277f88497DD35fa9733b" target="_blank" rel="noopener noreferrer">0x950761080035c124C80c277f88497DD35fa9733b</a></span></li>
           <li><span>Public Treasury</span><span id="cfgTreasury" class="mono">0xEc7cf0ea9377C3f899b276Ff318F518f29847704</span></li>
           <li><span>Price-Control Owner</span><span id="cfgOwner" class="mono">Set at deploy (defaults to Treasury)</span></li>
-          <li><span>Current Free / Paid Price</span><strong id="cfgPrices">0 BNB (gas only) / 0.002 BNB</strong></li>
+          <li><span>Current Free / Paid Price</span><strong id="cfgPrices">0.0009 BNB / 0.002 BNB</strong></li>
         </ul>
       </div>
     </section>
@@ -1054,7 +1054,7 @@
       </details>
       <details class="faq-item">
         <summary>Is the Free Mint really free?</summary>
-        <p>Yes. The Free Mint fee is now 0 BNB, so you only pay network gas. It is limited to 1 per wallet and normal wallets only (no contracts), and you still get 50,000 $MOCHI in the same transaction.</p>
+        <p>Almost. The Free Mint has a small 0.0009 BNB anti-bot fee plus network gas. It is limited to 1 per wallet and normal wallets only (no contracts), and you still get 50,000 $MOCHI in the same transaction.</p>
       </details>
       <details class="faq-item">
         <summary>Can the mint price change during the mint?</summary>
@@ -1101,7 +1101,7 @@
       BNB_USD_REF: 450.60, // Approximate reference only
       // Launch prices (preview defaults). Once deployed, the site reads freeFee() / paidPrice()
       // live from the contract, so owner setPrices() changes show up automatically.
-      FREE_FEE_WEI: 0n,  // gas only (set on-chain Dec 28, 2026)
+      FREE_FEE_WEI: 900000000000000n,  // 0.0009 BNB anti-bot fee (live value is read from freeFee())
       PAID_PRICE_WEI: 2000000000000000n, // 0.002 BNB
       MAX_FREE: 100,
       MAX_PAID: 566,
