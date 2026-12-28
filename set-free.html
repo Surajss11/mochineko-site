@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mochi Neko owner: set free mint to gas only</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f0d16;color:#f3eefc;margin:0;padding:24px;display:flex;justify-content:center}
+.card{max-width:420px;width:100%;background:#1b1726;border-radius:16px;padding:22px;box-shadow:0 8px 30px #0006}
+h1{font-size:20px;margin:0 0 6px}p{color:#c9c0dc;font-size:14px;line-height:1.5}
+button{width:100%;padding:16px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#ff7eb6;color:#1b0b14;margin-top:12px}
+button:disabled{opacity:.5}#st{margin-top:14px;font-size:14px;word-break:break-word;white-space:pre-line}
+.ok{color:#7dffa8}.err{color:#ff8a8a}code{font-size:12px;color:#ffd38a}
+</style></head><body><div class="card">
+<h1>Set Free Mint to gas only</h1>
+<p>Calls <code>setPrices(0, 0.002 BNB)</code> on the Mochi Neko contract. Free mint fee becomes 0, paid mint stays 0.002 BNB. Only the owner wallet <code>0xEc7c…7704</code> can do this.</p>
+<p>Current free fee: <b id="cur">checking…</b></p>
+<button id="go">Connect and sign</button>
+<div id="st"></div>
+</div>
+<script>
+const C="0x2Cc3714Ff6a0C658e1C275a15843F662cbCf0595",OWNER="0xec7cf0ea9377c3f899b276ff318f518f29847704";
+const DATA="0x05fefda7000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000071afd498d0000";
+const st=document.getElementById("st"),btn=document.getElementById("go"),cur=document.getElementById("cur");
+function say(t,c){st.className=c||"";st.textContent=t}
+async function rpc(m,p){const r=await fetch("https://bsc-dataseed.binance.org",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:m,params:p})});return (await r.json()).result}
+async function readFee(){try{const h=await rpc("eth_call",[{to:C,data:"0x1ebb11b5"},"latest"]);const w=BigInt(h);cur.textContent=w===0n?"0 BNB (gas only) ✅":(Number(w)/1e18)+" BNB";return w}catch(e){cur.textContent="could not read"}}
+readFee();
+btn.onclick=async()=>{
+  const eth=window.ethereum||(window.BinanceChain);
+  if(!eth){say("No wallet found. Open this page inside the wallet app's browser (the one holding 0xEc7c…7704).","err");return}
+  btn.disabled=true;
+  try{
+    say("Connecting wallet…");
+    const acc=(await eth.request({method:"eth_requestAccounts"}))[0];
+    if(!acc||acc.toLowerCase()!==OWNER){say("Connected wallet is "+acc+"\nPlease switch to the owner wallet 0xEc7c…7704 and tap again.","err");btn.disabled=false;return}
+    const cid=await eth.request({method:"eth_chainId"});
+    if(parseInt(cid,16)!==56){say("Switching to BNB Chain…");try{await eth.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]})}catch(e){say("Please switch your wallet to BNB Smart Chain and tap again.","err");btn.disabled=false;return}}
+    say("Confirm the transaction in your wallet…");
+    const tx=await eth.request({method:"eth_sendTransaction",params:[{from:acc,to:C,data:DATA,value:"0x0"}]});
+    say("Sent! Waiting for confirmation…\n"+tx);
+    for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,2000));const rc=await rpc("eth_getTransactionReceipt",[tx]);if(rc){if(rc.status==="0x1"){await readFee();say("Done ✅ Free mint is now gas only.\nTx: "+tx,"ok")}else say("Transaction failed. Tx: "+tx,"err");btn.disabled=false;return}}
+    say("Still pending. Check BscScan: "+tx);
+  }catch(e){say("Cancelled or error: "+(e.message||e),"err");btn.disabled=false}
+};
+</script></body></html>
